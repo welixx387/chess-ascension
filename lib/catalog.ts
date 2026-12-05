@@ -1,0 +1,85 @@
+import fs from "node:fs";
+import path from "node:path";
+import { Chess } from "chess.js";
+import names from "./modules.json";
+import { levelOf, THEMES } from "./levels";
+import { fromFen, lineFrom, playUci, uci } from "./chess";
+import type { Lesson, Module, Puzzle, GradeQuestion } from "./types";
+
+export const lessonId = (mod:number, nth:number) => String(mod).padStart(2,"0")+"-"+String(nth).padStart(2,"0");
+const lessonsByModule = new Map<number,Lesson[]>();
+function readModule(mod:number):Lesson[] {
+  if (!Number.isInteger(mod) || mod<1 || mod>names.length) return [];
+  const stored = lessonsByModule.get(mod);
+  if(stored) return stored;
+  const file=path.join(process.cwd(),"content",String(mod).padStart(2,"0")+".json");
+  const lessons=fs.existsSync(file) ? JSON.parse(fs.readFileSync(file,"utf8").replace(/^\uFEFF/,"")) as Lesson[] : [];
+  lessonsByModule.set(mod,lessons);
+  return lessons;
+}
+export function catalog():Module[] {
+  return names.map((title,i)=>({id:i+1,title,level:levelOf(i+1),lessons:readModule(i+1).map((value,j)=>({
+    id:lessonId(i+1,j+1),title:value.title,free:i===0 && j<10
+  }))}));
+}
+export function getLesson(id:string) {
+  if(!/^\d\d-\d\d$/.test(id)) return null;
+  const [mod,nth]=id.split("-").map(Number);
+  const lesson=readModule(mod)[nth-1];
+  return lesson ? {lesson,id,mod,nth,free:mod===1&&nth<=10, module:names[mod-1],next:readModule(mod)[nth]?lessonId(mod,nth+1):null} : null;
+}
+let pool:Puzzle[]|undefined;
+export function getPuzzles() {
+  if(pool) return pool;
+  const file=path.join(process.cwd(),"data","puzzles.json");
+  if(!fs.existsSync(file)) return [];
+  const rows=JSON.parse(fs.readFileSync(file,"utf8")) as [string,string,string,number,string,string][];
+  pool=rows.map(([id,fen,line,rating,tags,url])=>({id,fen,line,rating,tags:tags.split(" "),url}));
+  return pool;
+}
+export function puzzleStart(p:Puzzle) {
+  const [setup,...moves]=p.line.split(" ");
+  const game=new Chess(p.fen);
+  playUci(game,setup);
+  return {game,moves};
+}
+export function lessonExam(id:string):GradeQuestion[] {
+  const item=getLesson(id);
+  if(!item) return [];
+  const lesson=item.lesson;
+  const quiz:GradeQuestion[]=lesson.quiz.map(([prompt,answer,wrongA,wrongB,explanation],n)=>{
+    const options=[answer,wrongA,wrongB];
+    const rotate=(item.mod+item.nth+n*2)%3;
+    return {id:"q"+n,prompt,answer,explanation,options:[...options.slice(rotate),...options.slice(0,rotate)]};
+  });
+  const frames=lineFrom(lesson.fen,lesson.line);
+  const theoryPosition=fromFen(frames[0].fen);
+  const first=frames[1];
+  if(first) {
+    const onlyMove=theoryPosition.moves().length===1;
+    const final=fromFen(first.fen);
+    quiz.push({id:"model",prompt:onlyMove?"Сделай единственный легальный ход.":"Воспроизведи первый ход из разобранного примера.",fen:frames[0].fen,answer:first.move,explanation:lesson.note,criterion:final.isCheckmate()?"mate":undefined});
+  }
+  const themes=getPuzzles().filter(p=>p.tags.includes(lesson.theme) && p.line.split(" ").length>=2);
+  const rating=[850,1050,1280,1450,1670,1850,2000][levelOf(item.mod)];
+  const nearby=themes.sort((a,b)=>Math.abs(a.rating-rating)-Math.abs(b.rating-rating)).slice(0,260);
+  const wanted=Math.max(0,10-quiz.length);
+  const offset=(item.mod*47 + item.nth*13)%Math.max(1,nearby.length);
+  const picked=[...nearby.slice(offset),...nearby.slice(0,offset)].slice(0,wanted);
+  for(const p of picked) {
+    const {game,moves}=puzzleStart(p);
+    const fen=game.fen();
+    const sans=moves.map(move=>playUci(game,move).san).join(" ");
+    const heading=THEMES[lesson.theme] || "Учебная тактика";
+    quiz.push({id:"p-"+p.id,prompt:lesson.theme==="mateIn1"?"Поставь мат в один ход.":heading+". Найди ход из решения задачи.",fen,answer:moves[0],criterion:lesson.theme==="mateIn1"?"mate":undefined,explanation:heading+". Линия из базы Lichess — "+sans+". Проверь, что изменилось после ответа соперника. Источник — задача "+p.id+"."});
+  }
+  return quiz;
+}
+export function checkAnswer(question:GradeQuestion,value:string) {
+  if(!question.fen) return value===question.answer;
+  try {
+    const game=new Chess(question.fen);
+    const played=playUci(game,value);
+    return question.criterion==="mate" ? game.isCheckmate() : uci(played)===question.answer;
+  } catch { return false; }
+}

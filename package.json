@@ -1,0 +1,48 @@
+{
+  "name": "chess-ascension",
+  "version": "0.8.0",
+  "private": true,
+  "engines": {
+    "node": ">=22.15.0"
+  },
+  "scripts": {
+    "dev": "npm run course:prepare && node scripts/assets.mjs && next dev --webpack",
+    "build": "npm run course:prepare && node scripts/ensure-data.mjs && node scripts/assets.mjs && node scripts/check.mjs && next build --webpack",
+    "start": "next start",
+    "test": "node --test tests/course-content.test.mjs && tsx --test tests/*.test.ts",
+    "verify": "node scripts/check.mjs",
+    "e2e": "playwright test",
+    "seed": "node scripts/seed.mjs",
+    "course:prepare": "node --env-file-if-exists=.env.local scripts/course-content.mjs prepare",
+    "course:pack": "node --env-file-if-exists=.env.local scripts/course-content.mjs pack"
+  },
+  "dependencies": {
+    "@fontsource-variable/onest": "5.3.1",
+    "@fontsource-variable/playfair-display": "5.3.0",
+    "@supabase/ssr": "0.12.7",
+    "@supabase/supabase-js": "2.120.0",
+    "@tailwindcss/postcss": "4.3.5",
+    "chess.js": "1.4.0",
+    "csv-parse": "7.0.3",
+    "lucide-react": "1.87.0",
+    "motion": "15.0.1",
+    "next": "16.5.0",
+    "postcss": "8.5.34",
+    "react": "19.3.1",
+    "react-chessboard": "5.12.4",
+    "react-dom": "19.3.1",
+    "recharts": "3.11.3",
+    "stockfish": "19.0.1",
+    "tailwindcss": "4.3.5",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.1",
+    "@playwright/test": "1.65.2",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "tsx": "4.23.15",
+    "typescript": "7.0.2"
+  }
+}
