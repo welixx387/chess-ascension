@@ -19,13 +19,34 @@ test("the course levels lead to the matching filter and the YouTube link uses th
  await expect(page).toHaveURL(/\/academy\?level=4$/);
  await expect(page.getByRole("combobox",{name:"Уровень"})).toHaveValue("4");
 });
-test("course art loads and reduced motion disables entrance animation",async({page})=>{
- await page.emulateMedia({reducedMotion:"reduce"});
+test("home prioritizes the first lesson and fits narrow phone widths",async({page})=>{
  await page.goto("/");
- const art=page.locator(".course-image img");
- await art.scrollIntoViewIfNeeded();
- await expect.poll(()=>art.evaluate((img)=>img instanceof HTMLImageElement && img.complete && img.naturalWidth>0)).toBe(true);
- await expect(page.locator(".academy-intro h1")).toHaveCSS("animation-name","none");
+ const actions=page.locator(".home-actions").getByRole("link");
+ await expect(actions).toHaveText(["Первый урок","Проверить свой уровень"]);
+ await expect(actions.nth(0)).toHaveAttribute("href","/academy/01-01");
+ await expect(actions.nth(1)).toHaveAttribute("href","/diagnostic");
+ for(const width of [360,375,390]){
+  await page.setViewportSize({width,height:840});
+  const board=await page.getByTestId("board").boundingBox();
+  expect(board).not.toBeNull();
+  expect(board!.x).toBeGreaterThanOrEqual(0);
+  expect(board!.x+board!.width).toBeLessThanOrEqual(width);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
+ }
+});
+test("opening courses use the lesson board and can be graded as a guest",async({page,request})=>{
+ await page.goto("/academy#openings");
+ await expect(page.locator("#openings .opening-card")).toHaveCount(12);
+ await expect(page.locator("#openings .opening-card a")).toHaveCount(24);
+ await page.locator('#openings a[href="/academy/81-01"]').click();
+ await expect(page.getByRole("heading",{level:1})).toContainText("Итальянская партия");
+ await expect(page.getByTestId("board")).toBeVisible();
+ const origin=new URL(page.url()).origin;
+ const response=await request.post("/api/lesson/81-01",{headers:{origin},data:{
+  q0:"Поддержать возможное d4",q1:"Пешку e4",q2:"Поле f1 для коня",model:"f1c4",
+ }});
+ expect(response.status()).toBe(200);
+ expect(await response.json()).toMatchObject({correct:4,total:4});
 });
 test("free lesson is available, paid content is gated",async({page,request})=>{
  await page.goto("/academy/01-01");

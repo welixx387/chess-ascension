@@ -3,6 +3,7 @@ import path from "node:path";
 import { Chess } from "chess.js";
 import names from "./modules.json";
 import { levelOf, THEMES } from "./levels";
+import { getOpeningLesson } from "./openings";
 import { fromFen, lineFrom, playUci, uci } from "./chess";
 import type { Lesson, Module, Puzzle, GradeQuestion } from "./types";
 
@@ -25,6 +26,14 @@ export function catalog():Module[] {
 export function getLesson(id:string) {
   if(!/^\d\d-\d\d$/.test(id)) return null;
   const [mod,nth]=id.split("-").map(Number);
+  const opening=getOpeningLesson(mod,nth);
+  if(opening) {
+    return {
+      lesson:opening.lesson,id,mod,nth,free:true,module:opening.course.title,
+      next:opening.course.lessons[nth]?lessonId(mod,nth+1):null,
+      openingExercise:opening.exercise,
+    };
+  }
   const lesson=readModule(mod)[nth-1];
   return lesson ? {lesson,id,mod,nth,free:mod===1&&nth<=10, module:names[mod-1],next:readModule(mod)[nth]?lessonId(mod,nth+1):null} : null;
 }
@@ -53,13 +62,16 @@ export function lessonExam(id:string):GradeQuestion[] {
     return {id:"q"+n,prompt,answer,explanation,options:[...options.slice(rotate),...options.slice(0,rotate)]};
   });
   const frames=lineFrom(lesson.fen,lesson.line);
-  const theoryPosition=fromFen(frames[0].fen);
-  const first=frames[1];
+  const exercise="openingExercise" in item?item.openingExercise:undefined;
+  const ply=exercise?.ply??0;
+  const theoryPosition=fromFen(frames[ply].fen);
+  const first=frames[ply+1];
   if(first) {
     const onlyMove=theoryPosition.moves().length===1;
     const final=fromFen(first.fen);
-    quiz.push({id:"model",prompt:onlyMove?"Сделай единственный легальный ход.":"Воспроизведи первый ход из разобранного примера.",fen:frames[0].fen,answer:first.move,explanation:lesson.note,criterion:final.isCheckmate()?"mate":undefined});
+    quiz.push({id:"model",prompt:exercise?.prompt??(onlyMove?"Сделай единственный легальный ход.":"Воспроизведи первый ход из разобранного примера."),fen:frames[ply].fen,answer:first.move,explanation:lesson.note,criterion:final.isCheckmate()?"mate":undefined});
   }
+  if(exercise) return quiz;
   const themes=getPuzzles().filter(p=>p.tags.includes(lesson.theme) && p.line.split(" ").length>=2);
   const rating=[850,1050,1280,1450,1670,1850,2000][levelOf(item.mod)];
   const nearby=themes.sort((a,b)=>Math.abs(a.rating-rating)-Math.abs(b.rating-rating)).slice(0,260);

@@ -23,7 +23,6 @@ body { background: radial-gradient(ellipse at 68% 0%, #232122 0, transparent 53r
 :is(input, textarea, select) { border-radius: 9px; }
 .subpage .page-title h1 { font-family: var(--sans); font-weight: 720; letter-spacing: -.066em; }
 
-.academy-home { overflow: clip; }
 .home-stage {
   isolation: isolate;
   position: relative;
