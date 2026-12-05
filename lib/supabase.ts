@@ -3,6 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { authCookieOptions, supabaseEnv, supabaseServiceKey } from "./supabase-env";
+import { isSiteAdministrator } from "@/supabase/functions/chess-accounts/rules";
 
 export const authReady = () => Boolean(supabaseEnv());
 export const serviceReady = () => Boolean(supabaseEnv() && supabaseServiceKey());
@@ -33,7 +34,8 @@ export async function session() {
     db.from("entitlements").select("plan,expires_at").eq("user_id",user.id).is("revoked_at",null).or("expires_at.is.null,expires_at.gt."+new Date().toISOString()),
     db.from("profiles").select("role").eq("user_id",user.id).maybeSingle()
   ]);
-  const plan=access?.some(x=>x.plan==="pro")?"pro":access?.some(x=>x.plan==="lifetime")?"lifetime":"free";
-  return {db,user,plan,admin:profile?.role==="admin"};
+  const owner=profile?.role==="owner";
+  const plan=owner?"lifetime":access?.some(x=>x.plan==="pro")?"pro":access?.some(x=>x.plan==="lifetime")?"lifetime":"free";
+  return {db,user,plan,owner,admin:isSiteAdministrator(profile?.role)};
 }
 export type UserSession=Awaited<ReturnType<typeof session>>;

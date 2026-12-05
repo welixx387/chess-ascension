@@ -2,13 +2,13 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {PGlite} from "@electric-sql/pglite";
 import {readFileSync} from "node:fs";
-const users=["00000000-0000-0000-0000-000000000001","00000000-0000-0000-0000-000000000002"];
+const users=["00000000-0000-0000-0000-000000000001","00000000-0000-0000-0000-000000000002","00000000-0000-0000-0000-000000000003"];
 const order="00000000-0000-0000-0000-000000000004";
 test("migrations enforce ownership, aggregate attempts, payment idempotency and refunds",async()=>{
  const db=new PGlite();
  try{
   await db.exec("create role anon; create role authenticated; create role service_role bypassrls; create schema auth; create table auth.users(id uuid primary key); create function auth.uid() returns uuid language sql as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$; grant usage on schema auth to authenticated;");
-  for(const file of ["202612040001_initial.sql","202612040002_admin.sql"])await db.exec(readFileSync("supabase/migrations/"+file,"utf8"));
+  for(const file of ["202612040001_initial.sql","202612040002_admin.sql","20261205215143_site_owner_access.sql"])await db.exec(readFileSync("supabase/migrations/"+file,"utf8"));
   for(const u of users)await db.query("insert into auth.users values($1)",[u]);
   await db.query("select public.record_lesson($1,'01-01',90,10,9)",[users[0]]);
   await db.query("select public.record_lesson($1,'01-01',60,10,6)",[users[0]]);
@@ -35,5 +35,13 @@ test("migrations enforce ownership, aggregate attempts, payment idempotency and 
   await db.query("update profiles set role='admin' where user_id=$1",[users[0]]);
   await db.query("select admin_price($1,'pro',12300,true)",[users[0]]);
   assert.equal((await db.query<{amount_minor:number}>("select amount_minor from plans where slug='pro'")).rows[0].amount_minor,12300);
+  await db.query("update profiles set role='owner' where user_id=$1",[users[2]]);
+  await db.query("select admin_promo($1,'OWNERTEST',17,true)",[users[2]]);
+  const {rows:[ownerSnapshot]}=await db.query<{data:{codes:{code:string;percent_off:number}[]}}>("select admin_snapshot($1) data",[users[2]]);
+  assert.deepEqual(ownerSnapshot.data.codes.map(({code,percent_off})=>({code,percent_off})),[{code:"OWNERTEST",percent_off:17}]);
+  assert.equal((await db.query<{data:null}>("select admin_snapshot($1) data",[users[1]])).rows[0].data,null);
+  await db.exec("set role authenticated");
+  await assert.rejects(db.query("update profiles set role='owner' where user_id=$1",[users[1]]));
+  await assert.rejects(db.query("select admin_snapshot($1)",[users[2]]));
  }finally{await db.close();}
 });

@@ -94,7 +94,9 @@ export default async function Page() {
         </div>
       </div>
       <div className="account-actions">
-        <Link className="account-plan" href="/pricing"><span>Тариф</span><strong>{plans[account.plan] ?? plans.free}</strong></Link>
+        {account.owner
+          ? <div className="account-plan"><span>Роль</span><strong>Владелец</strong></div>
+          : <Link className="account-plan" href="/pricing"><span>Тариф</span><strong>{plans[account.plan] ?? plans.free}</strong></Link>}
         {account.admin && <Link className="button secondary small" href="/admin">Управление</Link>}
         <SignOut/>
       </div>

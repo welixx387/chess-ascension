@@ -65,7 +65,7 @@
   font-size: .77rem;
 }
 .account-plan strong { color: var(--account-gold); font-size: .84rem; }
-.account-plan:hover { border-color: #e8c48a88; }
+a.account-plan:hover { border-color: #e8c48a88; }
 .account-actions .button { min-height: 40px; }
 .site-header .account-link[aria-current="page"] { color: var(--gold); border-color: #efca8a66; }
 

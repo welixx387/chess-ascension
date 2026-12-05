@@ -2,6 +2,7 @@ import {z} from "zod";
 import {body,sameOrigin,json} from "@/lib/http";
 import {session,serviceDb, serviceReady} from "@/lib/supabase";
 import {checkoutReady,consumeRate,money,remote,minor} from "@/lib/payments";
+import {manageSite} from "@/lib/account-gateway";
 const change=z.discriminatedUnion("action",[
  z.object({action:z.literal("price"),plan:z.enum(["pro","lifetime"]),amountMinor:z.number().int().min(100).max(99999999),enabled:z.boolean()}),
  z.object({action:z.literal("promo"),code:z.string().trim().toUpperCase().regex(/^[A-Z0-9_-]{3,30}$/),percent:z.number().int().min(1).max(95),enabled:z.boolean()}),
@@ -10,20 +11,21 @@ const change=z.discriminatedUnion("action",[
 export async function POST(req:Request) {
  if(!sameOrigin(req))return json({error:"Недопустимый источник запроса."},403);
  const a=await session();
- if(!a?.admin||!serviceReady())return json({error:"Недостаточно прав."},403);
- if(!await consumeRate("admin:"+a.user.id,20,60))return json({error:"Слишком много операций."},429);
+ if(!a?.admin)return json({error:"Недостаточно прав."},403);
+ if(serviceReady()&&!await consumeRate("admin:"+a.user.id,20,60))return json({error:"Слишком много операций."},429);
  let data;
  try{data=change.parse(await body(req,4000));}catch{return json({error:"Проверь значения формы."},400);}
- const db=serviceDb();
- if(data.action==="price"){
-  const {error}=await db.rpc("admin_price",{actor:a.user.id,plan_id:data.plan,price:data.amountMinor,enabled:data.enabled});
-  return error?json({error:"Не удалось сохранить тариф."},503):json({ok:true});
- }
- if(data.action==="promo"){
-  const {error}=await db.rpc("admin_promo",{actor:a.user.id,promo:data.code,off:data.percent,enabled:data.enabled});
-  return error?json({error:"Не удалось сохранить промокод."},503):json({ok:true});
+ if(data.action!=="refund"){
+  const {status}=data.action==="price"
+   ? await manageSite("admin_price",a,{plan_id:data.plan,price:data.amountMinor,enabled:data.enabled})
+   : await manageSite("admin_promo",a,{promo:data.code,off:data.percent,enabled:data.enabled});
+  if(status===200)return json({ok:true});
+  if(status===403)return json({error:"Недостаточно прав."},403);
+  if(status===429)return json({error:"Слишком много операций."},429);
+  return json({error:data.action==="price"?"Не удалось сохранить тариф.":"Не удалось сохранить промокод."},503);
  }
  if(!checkoutReady())return json({error:"Тестовый магазин выключен."},503);
+ const db=serviceDb();
  const {data:order}=await db.from("payments").select("id,provider_id,provider_test,status,amount_minor").eq("id",data.order).maybeSingle();
  if(!order||!order.provider_id||!order.provider_test||order.status!=="succeeded") return json({error:"Этот заказ нельзя вернуть в тестовом магазине."},409);
  try{

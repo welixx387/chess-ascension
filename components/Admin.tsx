@@ -5,7 +5,8 @@ type Order={id:string;plan:string;status:string;provider_test:boolean;amount_min
 type Price={slug:string;amount_minor:number;active:boolean};
 type Code={code:string;percent_off:number;active:boolean;expires_at:string|null};
 type Log={id:number;action:string;target:string|null;created_at:string};
-export default function Admin({profiles,orders,plans,codes,logs,canRefund}:{profiles:Profile[];orders:Order[];plans:Price[];codes:Code[];logs:Log[];canRefund:boolean}){
+export type AdminData={profiles:Profile[];orders:Order[];plans:Price[];codes:Code[];logs:Log[]};
+export default function Admin({profiles,orders,plans,codes,logs,canRefund}:AdminData&{canRefund:boolean}){
  const [error,setError]=useState(""),[busy,setBusy]=useState(false);
  const [confirm,setConfirm]=useState<string>();
  const refundKeys=useRef(new Map<string,string>());

@@ -25,3 +25,9 @@ export function recoveryCode(value: unknown): string | null {
 
 export const learnerOperations = ["claim_puzzle", "record_puzzle", "record_lesson", "record_diagnostic"] as const;
 export type LearnerOperation = (typeof learnerOperations)[number];
+export const adminOperations = ["admin_snapshot", "admin_price", "admin_promo"] as const;
+export type AdminOperation = (typeof adminOperations)[number];
+
+export function isSiteAdministrator(role: unknown): role is "admin" | "owner" {
+  return role === "admin" || role === "owner";
+}

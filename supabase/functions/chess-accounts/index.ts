@@ -1,5 +1,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2.120.0";
-import { accountAddress, accountLogin, learnerOperations, recoveryCode, validAccountPassword, type LearnerOperation } from "./rules.ts";
+import {
+  accountAddress, accountLogin, adminOperations, isSiteAdministrator, learnerOperations, recoveryCode,
+  validAccountPassword, type AdminOperation, type LearnerOperation,
+} from "./rules.ts";
 
 const url = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
@@ -52,6 +55,33 @@ Deno.serve(async req => {
           || !input.values || typeof input.values !== "object" || Array.isArray(input.values)) return json({ error: "Invalid request" }, 400);
       const { data, error } = await db.rpc(input.operation as LearnerOperation, { ...input.values, actor: input.actor });
       return error ? json({ error: "Could not save result" }, 409) : json({ data });
+    }
+    if (input.action === "admin") {
+      const { actor, values } = input;
+      const operation = input.operation as AdminOperation;
+      if (typeof actor !== "string" || !uuid.test(actor) || !adminOperations.includes(operation)
+          || !values || typeof values !== "object" || Array.isArray(values)) return json({ error: "Invalid request" }, 400);
+
+      const token = req.headers.get("Authorization")?.match(/^Bearer (\S+)$/i)?.[1];
+      if (!token) return json({ error: "Forbidden" }, 403);
+      const { data: identity, error: authError } = await db.auth.getUser(token);
+      if (authError?.status && authError.status >= 500) return json({ error: "Service unavailable" }, 503);
+      if (identity.user?.id !== actor) return json({ error: "Forbidden" }, 403);
+
+      const { data: profile, error: roleError } = await db.from("profiles").select("role").eq("user_id", actor).maybeSingle();
+      if (roleError) return json({ error: "Service unavailable" }, 503);
+      if (!isSiteAdministrator(profile?.role)) return json({ error: "Forbidden" }, 403);
+
+      if (operation !== "admin_snapshot") {
+        const { data: allowed, error: rateError } = await db.rpc("consume_rate", {
+          client_key: await sha256("admin:" + actor), cap: 20, window_seconds: 60,
+        });
+        if (rateError) return json({ error: "Service unavailable" }, 503);
+        if (!allowed) return json({ error: "Too many requests" }, 429);
+      }
+
+      const { data, error } = await db.rpc(operation, { ...values, actor });
+      return error ? json({ error: "Admin operation failed" }, 503) : json({ data });
     }
 
     const login = accountLogin(input.login);
