@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { ArrowRight, KeyRound, LogOut, Mail } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useState, useSyncExternalStore, type FormEvent } from "react";
 import { EMAIL_MAX, PASSWORD_MAX, PASSWORD_MIN } from "@/lib/auth-flow";
 
 type Mode = "signin" | "signup" | "reset" | "resend" | "password";
@@ -13,6 +13,13 @@ const words = {
   resend: { title: "Подтверждение почты", action: "Отправить письмо ещё раз" },
   password: { title: "Новый пароль", action: "Сохранить пароль" },
 };
+const subscribeToHydration = () => () => {};
+const clientReady = () => true;
+const serverReady = () => false;
+
+export function useAuthFormReady() {
+  return useSyncExternalStore(subscribeToHydration, clientReady, serverReady);
+}
 
 async function send(action: Mode | "signout", values?: { email: string; password?: string }) {
   const response = await fetch("/api/auth", {
@@ -26,8 +33,8 @@ async function send(action: Mode | "signout", values?: { email: string; password
 }
 
 export function AuthForm({ flow }: { flow?: string }) {
+  const ready = useAuthFormReady();
   const [mode, setMode] = useState<Mode>(flow === "signup" || flow === "reset" || flow === "resend" || flow === "password" ? flow : "signin");
-  const [email, setEmail] = useState("");
   const [status, setStatus] = useState("");
   const [error, setError] = useState(flow === "invalid" ? "Ссылка недействительна или устарела. Запроси новое письмо." : "");
   const [busy, setBusy] = useState(false);
@@ -44,6 +51,7 @@ export function AuthForm({ flow }: { flow?: string }) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
+    const email = String(data.get("email") ?? "");
     const password = askPassword ? String(data.get("password") ?? "") : undefined;
     if (newPassword && password !== data.get("repeat")) {
       setError("Пароли не совпадают.");
@@ -60,14 +68,14 @@ export function AuthForm({ flow }: { flow?: string }) {
     } finally { setBusy(false); }
   }
 
-  return <form className="panel auth-box account-form" onSubmit={submit}>
+  return <form method="post" className="panel auth-box account-form" onSubmit={submit}>
     <h1>{words[mode].title}</h1>
     {mode !== "password" && <div className="segmented" aria-label="Режим входа">
       <button type="button" aria-pressed={mode === "signin"} disabled={busy} onClick={() => switchMode("signin")}>Вход</button>
       <button type="button" aria-pressed={mode === "signup"} disabled={busy} onClick={() => switchMode("signup")}>Регистрация</button>
     </div>}
     {mode !== "password" && <label className="field"><span><Mail size={15} aria-hidden/> Email</span>
-      <input name="email" type="email" autoComplete="username" maxLength={EMAIL_MAX} value={email} required onChange={event => setEmail(event.target.value)} />
+      <input name="email" type="email" autoComplete="username" maxLength={EMAIL_MAX} required />
     </label>}
     {askPassword && <label className="field" key={mode}><span><KeyRound size={15} aria-hidden/> {mode === "password" ? "Новый пароль" : "Пароль"}</span>
       <input name="password" type="password" autoComplete={newPassword ? "new-password" : "current-password"}
@@ -75,7 +83,7 @@ export function AuthForm({ flow }: { flow?: string }) {
       {newPassword && <small id="password-rule">От {PASSWORD_MIN} до {PASSWORD_MAX} символов</small>}
     </label>}
     {newPassword && <label className="field">Повтори пароль<input name="repeat" type="password" autoComplete="new-password" required maxLength={PASSWORD_MAX}/></label>}
-    <button className="button" disabled={busy}>{busy ? "Подожди…" : words[mode].action} <ArrowRight size={17} aria-hidden/></button>
+    <button type="submit" className="button" disabled={!ready || busy}>{busy ? "Подожди…" : words[mode].action} <ArrowRight size={17} aria-hidden/></button>
     {error && <p className="bad" role="alert">{error}</p>}
     {status && <p className="good" role="status">{status}</p>}
     {(mode === "signin" || mode === "signup") && <div className="account-form-links">

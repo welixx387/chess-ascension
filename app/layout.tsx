@@ -8,6 +8,8 @@ import "@fontsource-variable/playfair-display";
 import "./globals.css";
 import "./glass.css";
 import "./studio.css";
+import "./board.css";
+import "./account.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_ORIGIN || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? "https://" + process.env.VERCEL_PROJECT_PRODUCTION_URL : "http://localhost:3000")),

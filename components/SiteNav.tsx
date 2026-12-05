@@ -27,7 +27,7 @@ export default function SiteNav() {
       <a href={YOUTUBE_CHANNEL} className="header-youtube" target="_blank" rel="noreferrer" aria-label="Канал Chess Ascension на YouTube">
         <Play size={14} fill="currentColor" aria-hidden/><span>YouTube</span>
       </a>
-      <Link href="/profile" className="button small secondary account-link">
+      <Link href="/profile" className="button small secondary account-link" aria-current={pathname === "/profile" || pathname === "/auth" ? "page" : undefined}>
         <CircleUserRound size={17} aria-hidden/><span>Кабинет</span>
       </Link>
     </div>

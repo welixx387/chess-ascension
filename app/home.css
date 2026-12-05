@@ -84,8 +84,7 @@
 .home-preview .hero-challenge .board-frame {
   max-width: 100%;
   min-width: 0;
-  box-shadow: none;
-  border-radius: 6px;
+  border-radius: 10px;
 }
 .home-preview .challenge-controls { align-items: start; }
 .home-preview .challenge-controls p { min-width: 0; color: #40424a; }

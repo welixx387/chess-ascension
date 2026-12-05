@@ -14,7 +14,7 @@ export default function Demo() {
   return <section className="hero-challenge" aria-label="Попробуй интерактивную доску">
     <div className="challenge-head">
       <div><p>Задача на доске</p><h2>Мат в один ход</h2></div>
-      <span className="challenge-turn"><i aria-hidden/>{move ? "Решено" : "Ход белых"}</span>
+      <span className="challenge-turn" data-solved={Boolean(move)}>{move ? <Check size={13} aria-hidden/> : <i aria-hidden/>}{move ? "Решено" : "Ход белых"}</span>
     </div>
     <Board fen={fen} marked={move} theme="silver" flat onMove={move ? undefined : value => {
       const chess = fromFen(position);

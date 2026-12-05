@@ -4,6 +4,7 @@ import Link from "next/link";
 import { ArrowRight, Clipboard, KeyRound, UserRound } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { accountLogin, recoveryCode, validAccountPassword } from "@/supabase/functions/chess-accounts/rules";
+import { useAuthFormReady } from "./AuthForm";
 
 type Mode = "signin" | "signup" | "recover";
 const labels = {
@@ -13,8 +14,8 @@ const labels = {
 };
 
 export default function AccountNameForm({ flow }: { flow?: string }) {
+  const ready = useAuthFormReady();
   const [mode, setMode] = useState<Mode>(flow === "signup" ? "signup" : flow === "reset" || flow === "invalid" ? "recover" : "signin");
-  const [login, setLogin] = useState("");
   const [backup, setBackup] = useState<{ code: string; next: string }>();
   const [error, setError] = useState(flow === "invalid" ? "Сессия восстановления устарела. Введи резервный код ещё раз." : "");
   const [busy, setBusy] = useState(false);
@@ -25,7 +26,7 @@ export default function AccountNameForm({ flow }: { flow?: string }) {
     event.preventDefault();
     const form = event.currentTarget;
     const values = new FormData(form);
-    const normalized = accountLogin(login);
+    const normalized = accountLogin(values.get("login"));
     if (!normalized) { setError("Логин должен содержать от 3 до 24 латинских букв, цифр, дефисов или подчёркиваний."); return; }
     const password = String(values.get("password") ?? "");
     const code = recoveryCode(values.get("code"));
@@ -64,14 +65,14 @@ export default function AccountNameForm({ flow }: { flow?: string }) {
     <Link href={backup.next} className="button">{backup.next === "/profile" ? "Открыть кабинет" : "Войти"} <ArrowRight size={17} aria-hidden/></Link>
   </div>;
 
-  return <form className="panel auth-box account-form" onSubmit={submit}>
+  return <form method="post" className="panel auth-box account-form" onSubmit={submit}>
     <h1>{labels[mode].title}</h1>
     <div className="segmented" aria-label="Режим входа">
       <button type="button" aria-pressed={mode === "signin"} disabled={busy} onClick={() => switchMode("signin")}>Вход</button>
       <button type="button" aria-pressed={mode === "signup"} disabled={busy} onClick={() => switchMode("signup")}>Регистрация</button>
     </div>
     <label className="field"><span><UserRound size={15} aria-hidden/> Логин</span>
-      <input name="login" autoComplete="username" autoCapitalize="none" spellCheck={false} minLength={3} maxLength={24} required value={login} onChange={event => setLogin(event.target.value)}/>
+      <input name="login" autoComplete="username" autoCapitalize="none" spellCheck={false} minLength={3} maxLength={24} required/>
       {mode === "signup" && <small>3–24 символа. Латиница, цифры, дефис и подчёркивание.</small>}
     </label>
     {mode === "recover" ? <label className="field">Резервный код<input name="code" autoComplete="off" autoCapitalize="none" maxLength={64} required/></label> :
@@ -80,7 +81,7 @@ export default function AccountNameForm({ flow }: { flow?: string }) {
         {mode === "signup" && <small>Минимум 12 символов</small>}
       </label>}
     {mode === "signup" && <label className="field">Повтори пароль<input name="repeat" type="password" autoComplete="new-password" maxLength={72} required/></label>}
-    <button className="button" disabled={busy}>{busy ? "Подожди…" : labels[mode].button} <ArrowRight size={17} aria-hidden/></button>
+    <button type="submit" className="button" disabled={!ready || busy}>{busy ? "Подожди…" : labels[mode].button} <ArrowRight size={17} aria-hidden/></button>
     {error && <p className="bad" role="alert">{error}</p>}
     {mode === "signin" && <button className="plain gold auth-privacy" type="button" disabled={busy} onClick={() => switchMode("recover")}>Забыл пароль?</button>}
     {mode === "signup" && <Link href="/privacy" className="auth-privacy">Как хранятся данные аккаунта</Link>}

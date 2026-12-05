@@ -12,6 +12,36 @@ test("home renders on viewport and the demo detects checkmate",async({page})=>{
  const over=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth);
  expect(over).toBeFalsy();
 });
+test("the board animates moves and respects reduced motion",async({page})=>{
+ await page.emulateMedia({reducedMotion:"no-preference"});
+ await page.goto("/");
+ const board=page.getByTestId("board");
+ await board.evaluate(el=>el.addEventListener("transitionrun",event=>{
+  if(event instanceof TransitionEvent && event.propertyName==="transform" &&
+    event.target instanceof HTMLElement && event.target.hasAttribute("data-piece")) {
+    el.setAttribute("data-motion-observed","true");
+  }
+ }));
+ const from=board.getByRole("button",{name:/^c3/});
+ const to=board.getByRole("button",{name:/^d5/});
+ await from.focus();
+ await from.press("Enter");
+ await expect(from).toHaveAttribute("aria-pressed","true");
+ await expect(to).toHaveAttribute("data-target","move");
+ await to.press("Enter");
+ await expect(board).toHaveAttribute("data-motion-observed","true");
+ await expect(board.locator('[title="d5"] [data-piece="wN"]')).toBeVisible();
+ await expect(board.locator('[title="d5"]')).toHaveAttribute("data-last-move","arrival");
+
+ await page.emulateMedia({reducedMotion:"reduce"});
+ await page.getByRole("button",{name:"Сбросить позицию"}).click();
+ await expect(from).toBeVisible();
+ await board.evaluate(el=>el.removeAttribute("data-motion-observed"));
+ await from.click();
+ await to.click();
+ await expect(board.locator('[title="d5"] [data-piece="wN"]')).toBeVisible();
+ await expect(board).not.toHaveAttribute("data-motion-observed","true");
+});
 test("the course levels lead to the matching filter and the YouTube link uses the academy channel",async({page})=>{
  await page.goto("/");
  await expect(page.getByRole("link",{name:"Смотреть канал"})).toHaveAttribute("href","https://www.youtube.com/channel/UCyLwFBpOVd2PMTLiRNatVzA");

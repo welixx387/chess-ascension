@@ -1,18 +1,30 @@
 "use client";
-import { Chessboard, type ChessboardOptions } from "react-chessboard";
-import { useId, useMemo, useState } from "react";
+import { Chessboard } from "react-chessboard";
+import { useId, useMemo, useState, useSyncExternalStore } from "react";
 import { fromFen, side, NAMES } from "@/lib/chess";
 import type { Square } from "chess.js";
+
+const reducedMotion = "(prefers-reduced-motion: reduce)";
+function subscribeToMotion(update: () => void) {
+  const media = window.matchMedia(reducedMotion);
+  media.addEventListener("change", update);
+  return () => media.removeEventListener("change", update);
+}
+const allowsMotion = () => !window.matchMedia(reducedMotion).matches;
+const serverMotion = () => false;
 
 export function Board({fen,onMove,flipped=false,marked,flat=false,onSquare,theme}:{
   fen:string;onMove?:(move:string)=>boolean;flipped?:boolean;marked?:string;flat?:boolean;onSquare?:(sq:string)=>void;theme?:"silver"
 }) {
-  const uid=useId();
+  const uid="board-"+useId().replace(/[^\w-]/g,"");
+  const animate=useSyncExternalStore(subscribeToMotion,allowsMotion,serverMotion);
   const game=useMemo(()=>fromFen(fen),[fen]);
   const [picked,setPicked]=useState<{fen:string,sq:string}>();
   const [promotion,setPromotion]=useState<{fen:string,from:string,to:string}>();
   const selected=picked?.fen===fen?picked.sq:"";
-  const legal=game.moves({verbose:true});
+  const legal=useMemo(()=>game.moves({verbose:true}),[game]);
+  const targets=new Set(legal.filter(move=>move.from===selected).map(move=>move.to));
+  const [lastFrom,lastTo]=[marked?.slice(0,2),marked?.slice(2,4)];
   const run=(from:string,to:string)=>{
     const moves=legal.filter(m=>m.from===from&&m.to===to);
     if(!onMove||!moves.length) return false;
@@ -26,26 +38,26 @@ export function Board({fen,onMove,flipped=false,marked,flat=false,onSquare,theme
     if(selected&&legal.some(m=>m.from===selected&&m.to===sq)){run(selected,sq);return;}
     setPicked(game.get(sq as Square)?.color===game.turn()?{fen,sq}:undefined);
   };
-  const styles:ChessboardOptions["squareStyles"]={};
-  if(marked) for(const sq of [marked.slice(0,2),marked.slice(2,4)]) if(sq) styles[sq]={boxShadow:"inset 0 0 0 100px #deb05a42"};
-  if(selected) {
-    styles[selected]={boxShadow:"inset 0 0 0 100px #d4ae5690"};
-    for(const move of legal.filter(m=>m.from===selected)) styles[move.to]={backgroundImage:"radial-gradient(circle,#211e1ba0 15%,transparent 17%)"};
-  }
-  return <div className={"board-frame"+(flat?" flat":"")} data-testid="board" aria-label={"Шахматная доска. Ходят "+side(fen).toLowerCase()}>
+  return <div className={"board-frame"+(flat?" flat":"")} data-tone={theme} data-testid="board" aria-label={"Шахматная доска. Ходят "+side(fen).toLowerCase()}>
     <Chessboard options={{
       id:uid,position:game.fen(),boardOrientation:flipped?"black":"white",
-      lightSquareStyle:{backgroundColor:theme==="silver"?"#dcd9cf":"#d2c2a8"},darkSquareStyle:{backgroundColor:theme==="silver"?"#63616a":"#686054"},
-      lightSquareNotationStyle:{color:"#51483e",fontWeight:650},darkSquareNotationStyle:{color:"#f5e2bd",fontWeight:650},
-      boardStyle:{borderRadius:3,overflow:"hidden"},squareStyles:styles,
+      showAnimations:animate,animationDurationInMs:240,
+      lightSquareStyle:{backgroundColor:"var(--board-light)"},darkSquareStyle:{backgroundColor:"var(--board-dark)"},
+      lightSquareNotationStyle:{color:"var(--board-light-ink)",fontWeight:700},darkSquareNotationStyle:{color:"var(--board-dark-ink)",fontWeight:700},
+      boardStyle:{borderRadius:"var(--board-inner-radius)",overflow:"hidden"},
       allowDragging:Boolean(onMove),allowDrawingArrows:true,dragActivationDistance:6,
       canDragPiece:({square})=>Boolean(square&&legal.some(m=>m.from===square)),
       onSquareClick:({square})=>choose(square),
       onPieceDrop:({sourceSquare,targetSquare})=>Boolean(targetSquare&&run(sourceSquare,targetSquare)),
-      squareRenderer:({children,square,piece})=><div role={onMove||onSquare?"button":undefined} tabIndex={onMove||onSquare?0:undefined} title={square}
+      squareRenderer:({children,square,piece})=><div className="board-square"
+        data-selected={square===selected || undefined}
+        data-last-move={square===lastTo?"arrival":square===lastFrom?"departure":undefined}
+        data-target={targets.has(square as Square)?(piece?"capture":"move"):undefined}
+        role={onMove||onSquare?"button":undefined} tabIndex={onMove||onSquare?0:undefined} title={square}
+        aria-pressed={onMove?square===selected:undefined}
         aria-label={square+(piece?" "+(piece.pieceType[0]==="w"?"белые ":"чёрные ")+NAMES[piece.pieceType[1].toLowerCase()]:"")}
         onKeyDown={e=>{if((onMove||onSquare)&&(e.key==="Enter"||e.key===" ")){e.preventDefault();e.stopPropagation();choose(square);}}}
-        style={{width:"100%",height:"100%",position:"relative"}}>{children}</div>
+      >{children}</div>
     }}/>
     {promotion?.fen===fen&&<div className="promotion" role="dialog" aria-label="Превращение пешки">
       <strong>Выбери фигуру</strong>
