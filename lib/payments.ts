@@ -1,11 +1,11 @@
 import "server-only";
-import {serviceDb,authReady} from "./supabase";
+import {serviceDb,serviceReady} from "./supabase";
 import {createHash} from "node:crypto";
 import {z} from "zod";
 export const prices={pro:49900,lifetime:299000} as const;
 export type PaidPlan=keyof typeof prices;
 export function checkoutReady(){
-  return Boolean(authReady()&&process.env.APP_ORIGIN&&process.env.SUPABASE_SERVICE_ROLE_KEY
+  return Boolean(serviceReady()&&process.env.APP_ORIGIN
    &&process.env.YOOKASSA_MODE==="test"&&process.env.YOOKASSA_SHOP_ID&&process.env.YOOKASSA_SECRET_KEY?.startsWith("test_"));
 }
 const providerSchema=z.object({

@@ -1,11 +1,11 @@
 import {notFound} from "next/navigation";
-import {session,serviceDb} from "@/lib/supabase";
+import {session,serviceDb, serviceReady} from "@/lib/supabase";
 import Admin from "@/components/Admin";
 import {checkoutReady} from "@/lib/payments";
 import {catalog} from "@/lib/catalog";
 export const metadata={title:"Управление"};
 export default async function Page(){
- const a=await session();if(!a?.admin||!process.env.SUPABASE_SERVICE_ROLE_KEY)notFound();
+ const a=await session();if(!a?.admin||!serviceReady())notFound();
  const db=serviceDb();
  const [profiles,orders,plans,codes,audit]=await Promise.all([
   db.from("profiles").select("user_id,role,created_at").order("created_at",{ascending:false}).limit(30),

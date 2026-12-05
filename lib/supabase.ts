@@ -2,12 +2,16 @@ import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import { authCookieOptions, supabaseEnv, supabaseServiceKey } from "./supabase-env";
 
-export const authReady = () => Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY);
+export const authReady = () => Boolean(supabaseEnv());
+export const serviceReady = () => Boolean(supabaseEnv() && supabaseServiceKey());
 export async function serverAuth() {
-  if(!authReady()) throw new Error("Supabase is not configured");
+  const config = supabaseEnv();
+  if(!config) throw new Error("Supabase is not configured");
   const jar=await cookies();
-  return createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,{
+  return createServerClient(config.url,config.key,{
+    cookieOptions:authCookieOptions,
     cookies:{
       getAll:()=>jar.getAll(),
       setAll:items=>{try{for(const {name,value,options} of items) jar.set(name,value,options);} catch { /* Proxy refreshes Server Component cookies. */ }}
@@ -15,8 +19,10 @@ export async function serverAuth() {
   });
 }
 export function serviceDb() {
-  if(!authReady() || !process.env.SUPABASE_SERVICE_ROLE_KEY) throw new Error("Database service is not configured");
-  return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!,process.env.SUPABASE_SERVICE_ROLE_KEY!,{auth:{persistSession:false,autoRefreshToken:false}});
+  const config = supabaseEnv();
+  const key = supabaseServiceKey();
+  if(!config || !key) throw new Error("Database service is not configured");
+  return createClient(config.url,key,{auth:{persistSession:false,autoRefreshToken:false}});
 }
 export async function session() {
   if(!authReady()) return null;

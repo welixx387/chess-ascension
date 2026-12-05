@@ -1,6 +1,6 @@
 import {z} from "zod";
 import {body,sameOrigin,json} from "@/lib/http";
-import {session,serviceDb} from "@/lib/supabase";
+import {session,serviceDb, serviceReady} from "@/lib/supabase";
 import {checkoutReady,consumeRate,money,remote,minor} from "@/lib/payments";
 const change=z.discriminatedUnion("action",[
  z.object({action:z.literal("price"),plan:z.enum(["pro","lifetime"]),amountMinor:z.number().int().min(100).max(99999999),enabled:z.boolean()}),
@@ -10,7 +10,7 @@ const change=z.discriminatedUnion("action",[
 export async function POST(req:Request) {
  if(!sameOrigin(req))return json({error:"Недопустимый источник запроса."},403);
  const a=await session();
- if(!a?.admin||!process.env.SUPABASE_SERVICE_ROLE_KEY)return json({error:"Недостаточно прав."},403);
+ if(!a?.admin||!serviceReady())return json({error:"Недостаточно прав."},403);
  if(!await consumeRate("admin:"+a.user.id,20,60))return json({error:"Слишком много операций."},429);
  let data;
  try{data=change.parse(await body(req,4000));}catch{return json({error:"Проверь значения формы."},400);}

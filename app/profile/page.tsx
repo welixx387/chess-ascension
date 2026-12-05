@@ -5,6 +5,7 @@ import {catalog} from "@/lib/catalog";
 import {THEMES} from "@/lib/levels";
 import {SignOut} from "@/components/AuthForm";
 export const metadata={title:"Личный кабинет"};
+export const dynamic="force-dynamic";
 export default async function Page(){
  const account=await session();
  if(!account)redirect("/auth");

@@ -26,8 +26,8 @@ npm run e2e
 
 1. Создай отдельный проект Supabase для академии. Для пробной версии используй тестовые аккаунты.
 2. Примени SQL из `supabase/migrations` по порядку через Supabase SQL Editor или CLI.
-3. Скопируй `.env.example` в `.env.local`. Задай адрес приложения, URL Supabase, publishable key и серверный service role key. Храни серверный ключ только в защищённых переменных окружения.
-4. В Supabase Auth включи подтверждение почты, настрой SMTP, добавь точный адрес сайта и `/auth/callback` в разрешённые ссылки. Для открытия ссылки на другом устройстве настрой шаблоны подтверждения и восстановления с `token_hash` и типом `email` или `recovery`. См. [инструкции Supabase](https://supabase.com/docs/guides/auth/auth-email-templates).
+3. В Vercel задай переменные для Production по `.env.example`. Сайт читает publishable key или anon key, для серверных операций читает `SUPABASE_SECRET_KEY` или `SUPABASE_SERVICE_ROLE_KEY`. Для локального запуска используй отдельные данные в `.env.local`. Серверные ключи храни в защищённых переменных окружения.
+4. В Supabase Auth укажи HTTPS-адрес сайта как Site URL. Добавь к разрешённым адресам ровно этот домен с путями `/auth/callback` и `/auth/confirm`. Включи подтверждение почты и укажи SMTP. Для «Confirm signup» и «Reset password» используй HTML из `supabase/templates`. Письма открываются на другом устройстве, а одноразовая ссылка подтверждается по кнопке. [Документация Supabase](https://supabase.com/docs/guides/auth/auth-email-templates)
 5. После регистрации первого администратора выполни в SQL Editor `update public.profiles set role='admin' where user_id='<UUID из Auth>'; `. Проверь, что обычный ученик получает 404 на `/admin`.
 6. Проверь вход, восстановление и синхронизацию теста между двумя браузерами. RLS открывает только собственные строки. Запись прогресса идёт через серверные маршруты с проверкой ответов.
 

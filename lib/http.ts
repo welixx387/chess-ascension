@@ -13,7 +13,7 @@ export function sameOrigin(req:Request) {
     return origin.host===req.headers.get("host") && origin.protocol===protocol;
   }catch{return false;}
 }
-export async function body(req:Request,max=25000) {
+export async function readText(req:Request,max=25000) {
   const reader=req.body?.getReader();
   if(!reader) throw Error("missing body");
   let size=0;
@@ -26,5 +26,6 @@ export async function body(req:Request,max=25000) {
     if(size>max) { await reader.cancel(); throw Error("body too large"); }
     raw+=decode.decode(value,{stream:true});
   }
-  return JSON.parse(raw+decode.decode());
+  return raw+decode.decode();
 }
+export async function body(req:Request,max=25000) { return JSON.parse(await readText(req,max)); }

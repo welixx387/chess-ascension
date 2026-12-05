@@ -270,6 +270,15 @@ body { background: radial-gradient(ellipse at 68% 0%, #232122 0, transparent 53r
 .critical-list small { display: block; color: var(--muted); font-size: .73rem; }
 .critical-list b { color: #efb0a3; }
 
+.account-form { border-color: #e6c7894a; padding: clamp(18px, 3.5vw, 36px); }
+.account-form h1, .auth-box h1 { font-family: var(--sans); font-weight: 720; letter-spacing: -.06em; text-wrap: initial; }
+.account-form .field > span { display: flex; align-items: center; gap: 7px; }
+.account-form .field svg { color: var(--gold); }
+.account-form .field input { min-height: 45px; }
+.account-form .field small { font-size: .79rem; }
+.account-form-links { display: flex; flex-wrap: wrap; gap: 0 15px; }
+.auth-privacy { justify-self: start; color: var(--muted); font-size: .83rem; text-decoration: underline; text-underline-offset: 3px; }
+
 @keyframes studio-enter {
   from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: none; }
