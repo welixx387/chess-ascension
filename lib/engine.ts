@@ -35,6 +35,7 @@ export function engine() {
     });
   }
   const ready=query("uci",line=>line==="uciok",undefined,22000).then(()=>query("isready",line=>line==="readyok"));
+  void ready.catch(()=>{});
   return {close,async go(fen:string,multipv:number,depth:number,ms:number) {
     await ready;
     const values=new Map<number,EvalLine>();

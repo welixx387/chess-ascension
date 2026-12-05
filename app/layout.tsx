@@ -7,11 +7,12 @@ import "@fontsource-variable/onest";
 import "@fontsource-variable/playfair-display";
 import "./globals.css";
 import "./glass.css";
+import "./studio.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_ORIGIN || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? "https://" + process.env.VERCEL_PROJECT_PRODUCTION_URL : "http://localhost:3000")),
   title: { default: "Chess Ascension — шахматная академия", template: "%s · Chess Ascension" },
-  description: "Русскоязычная шахматная академия. Интерактивные уроки, тактические задачи и анализ партий со Stockfish.",
+  description: "Шахматная академия. Интерактивные уроки, тактика, анализ профилей Chess.com и Lichess и разбор партий со Stockfish.",
   icons: { icon: "/brand-logo.webp" },
   openGraph: {
     title: "Chess Ascension",

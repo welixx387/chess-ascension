@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 
 export function HomeReveals() {
   useEffect(() => {
@@ -19,25 +19,4 @@ export function HomeReveals() {
     return () => observer.disconnect();
   }, []);
   return null;
-}
-
-export function HeroScene() {
-  const stage = useRef<HTMLDivElement>(null);
-
-  return <div
-    ref={stage}
-    className="hero-stage"
-    onPointerMove={(event) => {
-      if (event.pointerType !== "mouse" || !stage.current || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      const bounds = stage.current.getBoundingClientRect();
-      stage.current.style.setProperty("--scene-x", ((event.clientX - bounds.left) / bounds.width - 0.5) * 13 + "px");
-      stage.current.style.setProperty("--scene-y", ((event.clientY - bounds.top) / bounds.height - 0.5) * 10 + "px");
-    }}
-    onPointerLeave={() => {
-      stage.current?.style.removeProperty("--scene-x");
-      stage.current?.style.removeProperty("--scene-y");
-    }}
-  >
-    <img className="hero-stage-image" src="/hero-stage.jpg" alt="" fetchPriority="high" decoding="async" />
-  </div>;
 }

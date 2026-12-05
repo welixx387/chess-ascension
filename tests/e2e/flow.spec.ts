@@ -1,12 +1,14 @@
 import {expect,test} from "@playwright/test";
+import { EXAMPLE } from "../../lib/review";
+import type { PlatformProfile, PublicGame } from "../../lib/platforms";
 test("home renders on viewport and the demo detects checkmate",async({page})=>{
  await page.goto("/");
  await expect(page.getByRole("heading",{level:1})).toContainText(/шахматы/i);
  await expect(page.getByText("12 000")).toBeVisible();
  const board=page.getByTestId("board");
- await board.getByRole("button",{name:/^e1/}).click();
- await board.getByRole("button",{name:/^e8/}).click();
- await expect(page.getByText("Re8# — мат.",{exact:false})).toBeVisible();
+ await board.getByRole("button",{name:/^c3/}).click();
+ await board.getByRole("button",{name:/^d5/}).click();
+ await expect(page.getByText("Nd5# — мат.")).toBeVisible();
  const over=await page.evaluate(()=>document.documentElement.scrollWidth>window.innerWidth);
  expect(over).toBeFalsy();
 });
@@ -17,12 +19,13 @@ test("the course levels lead to the matching filter and the YouTube link uses th
  await expect(page).toHaveURL(/\/academy\?level=4$/);
  await expect(page.getByRole("combobox",{name:"Уровень"})).toHaveValue("4");
 });
-test("hero art loads and reduced motion disables entrance animation",async({page})=>{
+test("course art loads and reduced motion disables entrance animation",async({page})=>{
  await page.emulateMedia({reducedMotion:"reduce"});
  await page.goto("/");
- const hero=page.locator(".hero-stage-image");
- await expect.poll(()=>hero.evaluate((img)=>img instanceof HTMLImageElement && img.complete && img.naturalWidth>0)).toBe(true);
- await expect(page.locator(".ascension-intro h1")).toHaveCSS("animation-name","none");
+ const art=page.locator(".course-image img");
+ await art.scrollIntoViewIfNeeded();
+ await expect.poll(()=>art.evaluate((img)=>img instanceof HTMLImageElement && img.complete && img.naturalWidth>0)).toBe(true);
+ await expect(page.locator(".academy-intro h1")).toHaveCSS("animation-name","none");
 });
 test("free lesson is available, paid content is gated",async({page,request})=>{
  await page.goto("/academy/01-01");
@@ -49,12 +52,59 @@ test("tactical arena loads a real puzzle and reveals a line",async({page})=>{
  await expect(page.getByText(/Линия из базы/)).toBeVisible();
 });
 test("Stockfish WASM answers from web worker and imports PGN",async({page})=>{
- await page.goto("/analysis");
+ await page.goto("/analysis?mode=game");
  await page.getByRole("button",{name:"Учебный пример"}).click();
- await expect(page.getByText(/Загружено 22 полуходов/)).toBeVisible();
+ await expect(page.getByText(/15 полуходов/)).toBeVisible();
  await page.getByRole("button",{name:"Оценить позицию"}).click();
  await expect(page.getByText("Позиция оценена.")).toBeVisible({timeout:26000});
  await expect(page.locator(".pv li").first()).toBeVisible();
+ await page.getByRole("button",{name:"Разобрать партию",exact:true}).click();
+ await expect(page.getByText("Разбор готов.")).toBeVisible({timeout:25000});
+ await expect(page.getByRole("heading",{name:"График оценки"})).toBeVisible();
+ await expect(page.getByRole("heading",{name:"Переломные ходы"})).toBeVisible();
+ await expect(page.getByRole("button",{name:"Показать лучший ход"})).toBeVisible();
+ await page.getByRole("button",{name:"Показать лучший ход"}).click();
+ await expect(page.locator(".review-board-label")).toContainText("(вариант)");
+ await page.getByRole("button",{name:"Вернуться к партии"}).click();
+ await expect(page.locator(".review-board-label")).not.toContainText("(вариант)");
+});
+
+test("profile search accepts either provider and opens a game without manual PGN",async({page})=>{
+ const game: PublicGame = {
+  id:"123",platform:"chesscom",url:"https://www.chess.com/game/live/123",date:1700000000000,control:"rapid",rated:true,
+  white:"Student",black:"Opponent",userSide:"white",outcome:"win",result:"1-0",rating:1458,opening:"Italian Game",eco:"C50",timeLoss:false,pgn:EXAMPLE,
+ };
+ await page.route("**/api/analysis/profile?*",async route=>{
+  const query=new URL(route.request().url()).searchParams;
+  const platform=query.get("platform")==="lichess"?"lichess":"chesscom";
+  const username=query.get("user")||"Student";
+  const result: PlatformProfile = {
+   platform,username,name:null,title:null,total:null,
+   url:platform==="lichess"?"https://lichess.org/@/"+username:"https://www.chess.com/member/"+username,
+   ratings:[{control:"rapid",rating:1468,best:1500,played:12}],
+   games:[{...game,white:username,platform}, {...game,white:username,platform,id:"124",date:1699999900000,rating:1449}],
+  };
+  await route.fulfill({json:result});
+ });
+ await page.goto("/analysis");
+ const input=page.getByRole("textbox",{name:"Ник или ссылка на профиль"});
+ await input.fill("Student");
+ await page.getByRole("button",{name:"Найти профиль"}).click();
+ await expect(page.getByRole("heading",{name:"Student",exact:true})).toBeVisible();
+ await expect(page.getByRole("heading",{name:"Рейтинг в партиях"})).toBeVisible();
+ await page.getByRole("button",{name:"Разобрать",exact:true}).first().click();
+ await expect(page.getByText("Партия загружена. Запусти разбор.")).toBeVisible();
+ await expect(page.getByRole("link",{name:"Партия на Chess.com"})).toHaveAttribute("href",game.url);
+ await page.getByRole("button",{name:"Следующий ход"}).click();
+ await expect(page.locator(".review-board-label")).toContainText("1. e4");
+ await page.getByRole("button",{name:"К профилю"}).click();
+ await input.fill("https://lichess.org/@/SecondStudent");
+ const response=page.waitForRequest(request=>request.url().includes("platform=lichess"));
+ await page.getByRole("button",{name:"Найти профиль"}).click();
+ await response;
+ await expect(page.getByRole("heading",{name:"SecondStudent"})).toBeVisible();
+ await expect(page.getByRole("link",{name:"Профиль на Lichess"})).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(()=>window.innerWidth));
 });
 test("diagnostic answers yield a recommendation without an account",async({page})=>{
  await page.goto("/diagnostic");

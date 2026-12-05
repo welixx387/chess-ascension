@@ -4,8 +4,8 @@ import { useId, useMemo, useState } from "react";
 import { fromFen, side, NAMES } from "@/lib/chess";
 import type { Square } from "chess.js";
 
-export function Board({fen,onMove,flipped=false,marked,flat=false,onSquare}:{
-  fen:string;onMove?:(move:string)=>boolean;flipped?:boolean;marked?:string;flat?:boolean;onSquare?:(sq:string)=>void
+export function Board({fen,onMove,flipped=false,marked,flat=false,onSquare,theme}:{
+  fen:string;onMove?:(move:string)=>boolean;flipped?:boolean;marked?:string;flat?:boolean;onSquare?:(sq:string)=>void;theme?:"silver"
 }) {
   const uid=useId();
   const game=useMemo(()=>fromFen(fen),[fen]);
@@ -35,7 +35,7 @@ export function Board({fen,onMove,flipped=false,marked,flat=false,onSquare}:{
   return <div className={"board-frame"+(flat?" flat":"")} data-testid="board" aria-label={"Шахматная доска. Ходят "+side(fen).toLowerCase()}>
     <Chessboard options={{
       id:uid,position:game.fen(),boardOrientation:flipped?"black":"white",
-      lightSquareStyle:{backgroundColor:"#d2c2a8"},darkSquareStyle:{backgroundColor:"#686054"},
+      lightSquareStyle:{backgroundColor:theme==="silver"?"#dcd9cf":"#d2c2a8"},darkSquareStyle:{backgroundColor:theme==="silver"?"#63616a":"#686054"},
       lightSquareNotationStyle:{color:"#51483e",fontWeight:650},darkSquareNotationStyle:{color:"#f5e2bd",fontWeight:650},
       boardStyle:{borderRadius:3,overflow:"hidden"},squareStyles:styles,
       allowDragging:Boolean(onMove),allowDrawingArrows:true,dragActivationDistance:6,

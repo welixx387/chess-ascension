@@ -56,5 +56,5 @@ npm run e2e
 - Тактические задачи — [Lichess Open Database](https://database.lichess.org/#puzzles), CC0. Первое действие в CSV — ход соперника, задающий стартовую позицию.
 - Движок — Stockfish.js 19 Lite Single, GPLv3. [Соответствующий исходный код](https://github.com/nmrugg/stockfish.js/tree/0d5dd7944f88c817c07a26bc4fb1905d5f9c46d6)
 - Шахматная логика — Chess.js, BSD-2-Clause. Доска и встроенный набор фигур — react-chessboard, MIT. Шрифты Onest и Playfair Display, OFL. Страница `/legal` публикует тексты лицензий и исходники движка.
-- Импорт из Chess.com поддерживается через экспорт PGN пользователем. Автоматический коммерческий импорт не включён, пока не проверены условия использования для этого сценария.
+- Анализ использует публичные API [Chess.com](https://www.chess.com/club/chess-com-developer-community) и [Lichess](https://lichess.org/api). Chess Ascension — независимый сервис. По нику доступны рейтинги и выборка до 30 завершённых стандартных партий. Для импорта Chess.com по ссылке укажи ник участника, чтобы найти партию в одном из шести последних месячных архивов. PGN и FEN можно открыть вручную.
 - Иллюстрация на лендинге создана для CHESS ASCENSION. Разборы уроков требуют шахматной редакторской рецензии.
