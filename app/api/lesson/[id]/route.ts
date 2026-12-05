@@ -1,6 +1,7 @@
 import { body, json, sameOrigin } from "@/lib/http";
 import { lessonExam, getLesson, checkAnswer } from "@/lib/catalog";
-import { session, serviceDb, serviceReady } from "@/lib/supabase";
+import { session } from "@/lib/supabase";
+import { learnerWrite, learnerWritesReady } from "@/lib/account-gateway";
 import { z } from "zod";
 const payload=z.record(z.string().max(30),z.string().max(500)).refine(v=>Object.keys(v).length<=20);
 export async function POST(req:Request,{params}:{params:Promise<{id:string}>}) {
@@ -17,9 +18,9 @@ export async function POST(req:Request,{params}:{params:Promise<{id:string}>}) {
   const review=exam.map(q=>({id:q.id,correct:checkAnswer(q,responses[q.id]),answer:q.answer,explanation:q.explanation}));
   const correct=review.filter(r=>r.correct).length;
   const score=Math.round(correct/exam.length*100);
-  if(account && serviceReady()) {
-    const {error}=await serviceDb().rpc("record_lesson",{actor:account.user.id,lesson:id,points:score,total_questions:exam.length,correct_count:correct});
+  if(account && learnerWritesReady()) {
+    const {error}=await learnerWrite("record_lesson",account.user.id,{lesson:id,points:score,total_questions:exam.length,correct_count:correct});
     if(error) return json({error:"Не удалось сохранить результат. Повтори отправку."},503);
   }
-  return json({score,correct,total:exam.length,grade:score===100?"S":score>=90?"A":score>=80?"B":score>=70?"C":score>=60?"D":score>=50?"E":"F",review,saved:Boolean(account && serviceReady())});
+  return json({score,correct,total:exam.length,grade:score===100?"S":score>=90?"A":score>=80?"B":score>=70?"C":score>=60?"D":score>=50?"E":"F",review,saved:Boolean(account && learnerWritesReady())});
 }

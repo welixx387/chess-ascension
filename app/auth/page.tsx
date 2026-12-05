@@ -2,6 +2,8 @@ import Link from "next/link";
 import {redirect} from "next/navigation";
 import {authReady,serverAuth} from "@/lib/supabase";
 import {AuthForm} from "@/components/AuthForm";
+import AccountNameForm from "@/components/AccountNameForm";
+import {chessAccountsReady} from "@/lib/account-gateway";
 export const metadata={title:"Вход и регистрация",robots:{index:false,follow:true}};
 export default async function Page({searchParams}:{searchParams:Promise<{flow?:string}>}){
  const {flow}=await searchParams;
@@ -11,5 +13,6 @@ export default async function Page({searchParams}:{searchParams:Promise<{flow?:s
   const {data:{user}}=await db.auth.getUser();
   if(!user)redirect("/auth?flow=invalid");
  }
- return <section className="wrap subpage">{ready?<AuthForm key={flow} flow={flow}/>:<div className="panel gate"><h1>Личный кабинет</h1><p>Сервис аккаунтов ещё подключается. Уроки, тактика и анализ партии уже доступны.</p><div className="row"><Link className="button" href="/academy/01-01">Открыть урок</Link><Link className="button secondary" href="/training">Решать задачи</Link></div></div>}</section>;
+ const form=chessAccountsReady()&&flow!=="password"?<AccountNameForm key={flow} flow={flow}/>:<AuthForm key={flow} flow={flow}/>;
+ return <section className="wrap subpage">{ready?form:<div className="panel gate"><h1>Личный кабинет</h1><p>Сервис аккаунтов ещё подключается. Уроки, тактика и анализ партии уже доступны.</p><div className="row"><Link className="button" href="/academy/01-01">Открыть урок</Link><Link className="button secondary" href="/training">Решать задачи</Link></div></div>}</section>;
 }

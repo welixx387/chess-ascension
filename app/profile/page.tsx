@@ -1,3 +1,4 @@
+import { accountLogin } from "@/supabase/functions/chess-accounts/rules";
 import Link from "next/link";
 import {redirect} from "next/navigation";
 import {session} from "@/lib/supabase";
@@ -25,7 +26,7 @@ export default async function Page(){
  const time=Math.round(tactical.reduce((a,b)=>a+b.seconds,0)/60);
  const xp=learned*50+tactical.filter(p=>p.solved).length*8;
  return <section className="wrap subpage">
-  <div className="page-title spread heading-row"><div><div className="kicker">{account.plan.toUpperCase()}</div><h1>Твой кабинет</h1><p>{account.user.email}</p></div><div className="row">{account.admin&&<Link className="button secondary small" href="/admin">Управление</Link>}<SignOut/></div></div>
+  <div className="page-title spread heading-row"><div><div className="kicker">{account.plan.toUpperCase()}</div><h1>Твой кабинет</h1><p>{accountLogin(account.user.app_metadata.chess_login) ?? account.user.email}</p></div><div className="row">{account.admin&&<Link className="button secondary small" href="/admin">Управление</Link>}<SignOut/></div></div>
   <div className="dash-grid">{[[learned+" / "+titles.length,"Освоено уроков"],[rate,"Точность тактики"],[xp,"Опыт (XP)"],[time+" мин","Тактика за последние 300 попыток"],[tactical.length,"Последние попытки"],[diagnostics?.[0]?.result?.level||"—","Уровень по диагностике"]].map(([value,label])=><div className="panel" key={label}><strong>{value}</strong><p>{label}</p></div>)}</div>
   <div className="panel lesson-progress"><span className="kicker">ПЛАН ТРЕНИРОВОК</span><h2>Следующее занятие</h2>
     <p>{weak?"В последних задачах больше всего ошибок в теме «"+THEMES[weak.motif]+"». Выбери этот мотив в тренажёре и реши пять задач.":"Пройди диагностику и реши несколько задач. По попыткам появится рекомендация."}</p>

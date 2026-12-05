@@ -278,6 +278,7 @@ body { background: radial-gradient(ellipse at 68% 0%, #232122 0, transparent 53r
 .account-form .field small { font-size: .79rem; }
 .account-form-links { display: flex; flex-wrap: wrap; gap: 0 15px; }
 .auth-privacy { justify-self: start; color: var(--muted); font-size: .83rem; text-decoration: underline; text-underline-offset: 3px; }
+.backup-code { display: block; padding: 14px; color: var(--gold); border: 1px solid #e6c7894a; border-radius: 8px; overflow-wrap: anywhere; user-select: all; }
 
 @keyframes studio-enter {
   from { opacity: 0; transform: translateY(14px); }
