@@ -13,7 +13,7 @@ const labels = {
   recover: { title: "Восстановление пароля", button: "Продолжить" },
 };
 
-export default function AccountNameForm({ flow }: { flow?: string }) {
+export default function AccountNameForm({ flow, signedInNext = "/profile" }: { flow?: string; signedInNext?: string }) {
   const ready = useAuthFormReady();
   const [mode, setMode] = useState<Mode>(flow === "signup" ? "signup" : flow === "reset" || flow === "invalid" ? "recover" : "signin");
   const [backup, setBackup] = useState<{ code: string; next: string }>();
@@ -44,9 +44,9 @@ export default function AccountNameForm({ flow }: { flow?: string }) {
       if (!response.ok) throw new Error(result.error || "Не удалось выполнить запрос.");
       if (mode === "signup" && recoveryCode(result.backup)) {
         form.reset();
-        setBackup({ code: result.backup, next: result.next === "/profile" ? "/profile" : "/auth" });
+        setBackup({ code: result.backup, next: result.next === "/profile" ? signedInNext : "/auth" });
       } else if (result.next === "/profile" || result.next === "/auth?flow=password") {
-        window.location.assign(result.next);
+        window.location.assign(result.next === "/profile" ? signedInNext : result.next);
       } else { throw new Error("Сервис аккаунтов вернул неожиданный ответ."); }
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : "Не удалось связаться с сервером.");
@@ -62,7 +62,7 @@ export default function AccountNameForm({ flow }: { flow?: string }) {
       catch { setError("Выдели и скопируй код вручную."); }
     }}><Clipboard size={17} aria-hidden/> {copied ? "Код скопирован" : "Скопировать код"}</button>
     {error && <p className="bad" role="alert">{error}</p>}
-    <Link href={backup.next} className="button">{backup.next === "/profile" ? "Открыть кабинет" : "Войти"} <ArrowRight size={17} aria-hidden/></Link>
+    <Link href={backup.next} className="button">{backup.next === "/auth" ? "Войти" : signedInNext === "/profile" ? "Открыть кабинет" : "Перейти к оплате"} <ArrowRight size={17} aria-hidden/></Link>
   </div>;
 
   return <form method="post" className="panel auth-box account-form" onSubmit={submit}>

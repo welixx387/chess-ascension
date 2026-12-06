@@ -103,6 +103,8 @@ export default async function Page() {
           ? <div className="account-plan"><span>Роль</span><strong>Владелец</strong></div>
           : <Link className="account-plan" href="/pricing"><span>Тариф</span><strong>{plans[account.plan] ?? plans.free}</strong></Link>}
         {account.admin && <Link className="button secondary small" href="/admin">Управление</Link>}
+        <Link className="button secondary small" href="/billing/manual">Мои оплаты</Link>
+        {account.owner && <a className="button secondary small" href="https://chess-ascension-payments.vercel.app">Проверить переводы</a>}
         <SignOut/>
       </div>
     </header>

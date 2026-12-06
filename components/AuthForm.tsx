@@ -32,7 +32,7 @@ async function send(action: Mode | "signout", values?: { email: string; password
   return result as { message?: string; next?: string };
 }
 
-export function AuthForm({ flow }: { flow?: string }) {
+export function AuthForm({ flow, signedInNext = "/profile" }: { flow?: string; signedInNext?: string }) {
   const ready = useAuthFormReady();
   const [mode, setMode] = useState<Mode>(flow === "signup" || flow === "reset" || flow === "resend" || flow === "password" ? flow : "signin");
   const [status, setStatus] = useState("");
@@ -60,7 +60,7 @@ export function AuthForm({ flow }: { flow?: string }) {
     setBusy(true); setError(""); setStatus("");
     try {
       const result = await send(mode, { email, password });
-      if (result.next) { window.location.assign(result.next); return; }
+      if (result.next) { window.location.assign(result.next === "/profile" ? signedInNext : result.next); return; }
       setStatus(result.message || "Готово.");
       form.reset();
     } catch (problem) {
