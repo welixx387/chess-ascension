@@ -27,6 +27,7 @@ export default function ProfileAnalysis({ pinned, onReview, initialPlatform = "c
   const request = useRef<AbortController | null>(null);
 
 
+  const ratings = profile?.ratings.filter(item => item.control !== "daily") ?? [];
   const available = CONTROLS.filter(control => profile?.games.some(g => g.control === control));
   const gameData = useMemo(() => profile?.games.filter(g => mode === "all" || g.control === mode) ?? [], [profile, mode]);
   const summary = useMemo(() => recentSummary(gameData), [gameData]);
@@ -129,8 +130,8 @@ export default function ProfileAnalysis({ pinned, onReview, initialPlatform = "c
         <a className="button secondary small" href={profile.url} target="_blank" rel="noreferrer">Профиль на {PROVIDER[profile.platform]} <ExternalLink size={15} aria-hidden/></a>
       </section>
 
-      {profile.ratings.length > 0 && <div className="ratings-grid" aria-label="Текущие рейтинги">
-        {profile.ratings.map(item => <article className="studio-pane rating-tile" key={item.control}>
+      {ratings.length > 0 && <div className="ratings-grid" aria-label="Текущие рейтинги">
+        {ratings.map(item => <article className="studio-pane rating-tile" key={item.control}>
           <div><Clock3 size={15}/><span>{CONTROL[item.control]}</span></div>
           <strong>{number.format(item.rating)}{item.provisional ? "?" : ""}</strong>
           <p>{item.best !== null ? "Пик " + number.format(item.best)

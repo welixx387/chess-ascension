@@ -134,7 +134,12 @@ test("profile search accepts either provider and opens a game without manual PGN
   const result: PlatformProfile = {
    platform,username,name:null,title:null,total:null,
    url:platform==="lichess"?"https://lichess.org/@/"+username:"https://www.chess.com/member/"+username,
-   ratings:[{control:"rapid",rating:1468,best:1500,played:12}],
+   ratings:[
+    {control:"rapid",rating:1468,best:1500,played:12},
+    {control:"blitz",rating:1200,best:1310,played:15},
+    {control:"bullet",rating:1180,best:1200,played:9},
+    {control:"daily",rating:1060,best:1140,played:11},
+   ],
    games:[{...game,white:username,platform}, {...game,white:username,platform,id:"124",date:1699999900000,rating:1449}],
   };
   await route.fulfill({json:result});
@@ -144,6 +149,9 @@ test("profile search accepts either provider and opens a game without manual PGN
  await input.fill("Student");
  await page.getByRole("button",{name:"Найти профиль"}).click();
  await expect(page.getByRole("heading",{name:"Student",exact:true})).toBeVisible();
+ const ratings=page.getByLabel("Текущие рейтинги");
+ await expect(ratings.getByRole("article")).toHaveCount(3);
+ await expect(ratings.getByText("По переписке")).toHaveCount(0);
  await expect(page.getByRole("heading",{name:"Рейтинг в партиях"})).toBeVisible();
  await page.getByRole("button",{name:"Разобрать",exact:true}).first().click();
  await expect(page.getByText("Партия загружена. Запусти разбор.")).toBeVisible();
@@ -156,6 +164,7 @@ test("profile search accepts either provider and opens a game without manual PGN
  await page.getByRole("button",{name:"Найти профиль"}).click();
  await response;
  await expect(page.getByRole("heading",{name:"SecondStudent"})).toBeVisible();
+ await expect(ratings.getByRole("article")).toHaveCount(3);
  await expect(page.getByRole("link",{name:"Профиль на Lichess"})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(()=>window.innerWidth));
 });
