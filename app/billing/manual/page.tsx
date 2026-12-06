@@ -31,7 +31,7 @@ export default async function ManualPayment({
   const query = await searchParams;
   const plan = manualPlan(query.plan);
   const account = await session();
-  if (!account) redirect("/auth"+(plan?"?checkout="+plan:""));
+  if (!account) redirect("/auth"+(plan ? "?checkout="+plan+(query.preview==="1"?"&preview=1":"") : ""));
 
   const wantsPreview = account.owner && query.preview === "1";
   const specific = z.uuid().safeParse(query.order);

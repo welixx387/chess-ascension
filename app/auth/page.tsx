@@ -6,10 +6,10 @@ import {AuthForm} from "@/components/AuthForm";
 import AccountNameForm from "@/components/AccountNameForm";
 import {chessAccountsReady} from "@/lib/account-gateway";
 export const metadata={title:"Вход и регистрация",robots:{index:false,follow:true}};
-export default async function Page({searchParams}:{searchParams:Promise<{flow?:string;checkout?:string}>}){
- const {flow,checkout}=await searchParams;
+export default async function Page({searchParams}:{searchParams:Promise<{flow?:string;checkout?:string;preview?:string}>}){
+ const {flow,checkout,preview}=await searchParams;
  const plan=manualPlan(checkout);
- const signedInNext=plan ? "/billing/manual?plan="+plan : "/profile";
+ const signedInNext=plan ? "/billing/manual?plan="+plan+(preview==="1"?"&preview=1":"") : "/profile";
  const ready=authReady();
  if(ready&&flow==="password"){
   const db=await serverAuth();

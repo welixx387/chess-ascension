@@ -13,13 +13,14 @@ const withOrder = (order: string, notice?: string) =>
 export async function startOrder(form: FormData) {
   const account = await session();
   const plan = manualPlan(form.get("plan"));
-  if (!account) redirect("/auth" + (plan ? "?checkout=" + plan : ""));
+  const preview = form.get("preview") === "1";
+  if (!account) redirect("/auth" + (plan ? "?checkout=" + plan + (preview ? "&preview=1" : "") : ""));
   if (!plan) redirect("/pricing");
   const {data, error} = await account.db.rpc("start_manual_payment", {
     p_plan: plan,
-    p_preview: account.owner && form.get("preview") === "1",
+    p_preview: account.owner && preview,
   });
-  if (error || !data) redirect(page + "?plan=" + plan + (form.get("preview")==="1" ? "&preview=1" : "") + "&notice=" +
+  if (error || !data) redirect(page + "?plan=" + plan + (preview ? "&preview=1" : "") + "&notice=" +
     (error?.message === "access_already_active" ? "owned" : "unavailable"));
   redirect(withOrder(data));
 }

@@ -35,7 +35,8 @@ export async function session() {
     db.from("profiles").select("role").eq("user_id",user.id).maybeSingle()
   ]);
   const owner=profile?.role==="owner";
-  const plan=owner?"lifetime":access?.some(x=>x.plan==="pro")?"pro":access?.some(x=>x.plan==="lifetime")?"lifetime":"free";
+  const lifetime = owner || access?.some(row=>row.plan==="lifetime");
+  const plan = lifetime ? "lifetime" : access?.some(row=>row.plan==="pro") ? "pro" : "free";
   return {db,user,plan,owner,admin:isSiteAdministrator(profile?.role)};
 }
 export type UserSession=Awaited<ReturnType<typeof session>>;
