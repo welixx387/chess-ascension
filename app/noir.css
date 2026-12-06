@@ -1,0 +1,110 @@
+:root {
+  --bg:#080808; --panel:#161616; --panel2:#202020; --line:#ffffff23;
+  --text:#fafafa; --muted:#b9b9b9; --gold:#f4f4f4; --accent:white;
+  --glass:linear-gradient(125deg,#ffffff0d,transparent 66%),#161616a8;
+  --glass-border:1px solid #ffffff26;
+  --glass-shadow:inset 0 1px 0 #ffffff0d,0 14px 40px #0003;
+  --ease:cubic-bezier(.2,.8,.25,1);
+}
+body {background:radial-gradient(ellipse at 64% 0,#29292900 15%,#080808 70%),radial-gradient(ellipse at 24% 5%,#252525,transparent 45rem),#080808}
+body .site-header {background:#080808b8;backdrop-filter:blur(26px);border-color:#ffffff20}
+.brand-mark img {filter:grayscale(1);transition:scale .5s var(--ease);transform-origin:48% 38%}
+.brand:hover .brand-mark img {scale:1.08}
+body .main-nav {background:#ffffff08;border-radius:100px;padding:4px}
+body .main-nav a {border-radius:99px;color:#cdcdcd}
+body .main-nav a[aria-current=page],body .main-nav a:hover {background:#ffffff16;color:white;border-color:#ffffff21}
+body .main-nav a svg,body .header-youtube,.brand-wordmark {color:#fff}
+body .button:not(.secondary) {background:linear-gradient(160deg,#fff,#dedede);color:#0b0b0b;border-color:#fff;box-shadow:0 3px 16px #fff1,inset 0 1px #fff}
+body .button:not(.secondary):hover:not(:disabled) {color:#000;background:#fff;box-shadow:0 5px 24px #fff3}
+body .button.secondary {background:#ffffff0a;border-color:#ffffff40;color:white;backdrop-filter:blur(12px)}
+body .button.secondary:hover:not(:disabled) {background:#ffffff1c;color:white;border-color:#ffffff86}
+body :is(.button,.iconbtn,.plain,.main-nav a,.header-youtube,.option,.segmented button,.tabs button,.move-list button,.modebar button,.board-tools button,summary,input,select,textarea) {transition:background-color .22s,border-color .22s,box-shadow .24s,transform .26s var(--ease),color .22s,scale .22s var(--ease)}
+body :is(button,.button,summary):active:not(:disabled) {scale:.968}
+body :is(input,textarea,select):focus {border-color:#fff;box-shadow:0 0 0 4px #ffffff15}
+body :is(a,button) svg:not(.recharts-surface) {transition:translate .32s var(--ease),rotate .32s var(--ease)}
+body :is(a,button):hover svg.lucide-arrow-right {translate:4px}
+body .iconbtn:hover svg.lucide-rotate-ccw {rotate:-50deg}
+body :is(.main-nav a,.tabs button,.button,.header-youtube):hover svg {translate:0 -2px}
+body :is(.panel,.account-card:not(.account-next),.account-header,.module,.studio-pane,.studio-brief article,.opening-card,.home-tools a,.home-opening-link,.home-free,.course-step) {
+  background:var(--glass);border:var(--glass-border);box-shadow:var(--glass-shadow);backdrop-filter:blur(18px);
+  border-radius:16px;transition:transform .32s var(--ease),box-shadow .35s,border-color .32s;
+}
+body .account-next {background:linear-gradient(125deg,#fff,#cacaca);color:#111}
+body .account-next p {color:#353535}
+body .academy-home {background:#090909;--home-action:white;--home-ink:#fff;--home-line:#ffffff20;--home-muted:#bebebe}
+.hero-stage {position:relative;isolation:isolate;overflow:hidden;background:#080808}
+.hero-stage::before,.hero-stage::after {content:"";position:absolute;inset:0;z-index:-1;pointer-events:none}
+.hero-stage::before {background:url(/hero.jpg) center center/cover no-repeat;filter:grayscale(1) contrast(1.12);width:max(86%,1100px);left:50%;translate:-69% 0;animation:camera 18s ease-in-out infinite alternate;transform-origin:74% 52%}
+.hero-stage::after {background:linear-gradient(90deg,#080808f5 0%,#080808b8 29%,#0808081f 52%,#080808ad 70%,#080808 81%),linear-gradient(0deg,#090909,transparent 25%,transparent 88%,#08080877)}
+body .home-intro {padding-block:clamp(40px,4.2vw,68px);gap:2.4vw;grid-template-columns:1.38fr 1fr}
+body .home-preview {width:min(100%,426px);margin-inline:auto 0;animation:deal .86s var(--ease) both}
+body .home-copy .home-eyebrow {display:flex;align-items:center;gap:12px;font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:#dedede;margin-bottom:22px}
+.home-eyebrow:before {content:"";width:34px;height:1px;background:#fff;box-shadow:0 0 10px #fffa}
+body .home-copy h1 {font-size:clamp(3rem,5.35vw,5.32rem);font-weight:660;line-height:1.04;letter-spacing:-.066em;text-wrap:initial}
+.home-copy h1 em {display:block;font:italic 520 1.1em/1.12 var(--serif);letter-spacing:-.05em;padding:0 .1em .09em 0;background:linear-gradient(110deg,#eee 5%,#999 37%,#fff 54%,#b7b7b7 75%);background-size:185% 100%;background-clip:text;color:transparent;animation:polish 8s ease-in-out infinite alternate}
+body .home-copy .home-lead {color:#ccc;max-width:41ch;line-height:1.55}
+body .home-actions .button {min-height:50px;padding-inline:21px;border-radius:13px}
+.home-copy>* {animation:rise .72s var(--ease) both}
+.home-copy h1 {animation-delay:.06s}.home-copy .home-lead {animation-delay:.13s}.home-copy .home-actions {animation-delay:.2s}
+body .home-preview .hero-challenge {background:linear-gradient(135deg,#ffffff20,transparent 52%,#ffffff08),#14141499;backdrop-filter:blur(24px);border:1px solid #ffffff3d;border-radius:24px;box-shadow:inset 0 1px #ffffff23,0 22px 56px #0007,0 0 0 5px #ffffff04;color:white;color-scheme:dark}
+body .home-preview .challenge-head h2, body .home-preview .challenge-controls p.challenge-success {color:#fff}
+body .home-preview .challenge-head p,body .home-preview .challenge-controls p {color:#ccc}
+body .home-preview .challenge-turn,body .home-preview .challenge-controls .iconbtn {background:#ffffff0c;border-color:#ffffff29;color:#fff}
+body .home-preview .challenge-controls .iconbtn:hover {background:#fff2;color:white}
+.challenge-turn i {border-radius:100%;animation:beacon 3s ease-in-out infinite}
+body .board-frame {--board-light:#e3e3e3;--board-dark:#828282;--board-light-ink:#3a3a3a;--board-dark-ink:#fff;background:#282828;border-color:#ffffff38}
+body .board-frame[data-tone=silver] {--board-light:#e8e8e8;--board-dark:#888}
+body .board-frame.flat {padding:0}
+.board-square[data-last-move]::before {background:#fff5;box-shadow:inset 0 0 0 3px #3339}
+.board-square[data-last-move=arrival]::before {animation:arrival .48s var(--ease)}
+.board-square[data-selected]::before {background:#fff9;box-shadow:inset 0 0 0 3px #111}
+.board-square[data-target]::after {background:#171717ad;box-shadow:0 0 0 1px #fff8;animation:target .26s var(--ease)}
+.board-square[data-target=capture]::after {background:transparent;border-color:#111c}
+body .home-section {padding-block:clamp(32px,3.2vw,48px)}
+body .home-tools {gap:14px}
+body .home-tools a {min-height:100px;padding:16px}
+body .home-tool-icon {border-radius:12px;border-color:#ffffff2b;background:linear-gradient(145deg,#fff2,#fff0);color:white;transition:transform .4s var(--ease),color .32s,background-color .32s}
+.home-tools a:hover .home-tool-icon,.home-opening-link:hover .home-tool-icon {transform:rotate(-6deg);background-color:#fff;color:#111}
+body :is(.home-tools a,.opening-card,.account-card,.home-opening-link,.price,.course-step) {position:relative;isolation:isolate}
+@media (hover:hover) and (pointer:fine) {
+ :is(.home-tools a,.opening-card,.account-card,.home-opening-link,.price,.course-step)::before {content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(240px circle at var(--mx) var(--my),#ffffff14,transparent);border-radius:inherit;opacity:0;transition:opacity .36s}
+ body :is(.home-tools a,.opening-card,.account-card,.home-opening-link,.price,.course-step):hover {transform:translateY(-3px);border-color:#ffffff54;box-shadow:0 16px 38px #0004,inset 0 1px 0 #fff2}
+ :is(.home-tools a,.opening-card,.account-card,.home-opening-link,.price,.course-step):hover::before {opacity:1}
+}
+details[open]>:not(summary),.lesson-layout:not([hidden]),.result-card,.review-studio,.profile-results,.studio-message,.promotion,.exam-board,.challenge-controls p,.account-meters progress,.tabs+.panel {animation:rise .4s var(--ease)}
+.home-level-dot {transition:transform .3s var(--ease),background-color .3s}
+.home-levels a:hover .home-level-dot {transform:scale(1.12)}
+@keyframes camera {to {transform:scale(1.06) translateY(-.5%)}}
+@keyframes polish {to {background-position:100% 0}}
+@keyframes beacon {50% {box-shadow:0 0 0 5px #fff1,0 0 9px #fff7}}
+@keyframes deal {from {opacity:.1;transform:perspective(1100px) rotateY(-7deg) translateY(16px) scale(.975)}}
+@keyframes rise {from {opacity:0;translate:0 13px}}
+@keyframes arrival {from {box-shadow:inset 0 0 0 8px #fffd;background:#fff} }
+@keyframes target {from {transform:scale(.25)}70% {transform:scale(1.18)}}
+@media(max-width:980px){body .home-actions .button {padding-inline:13px;font-size:.86rem}body .home-intro {grid-template-columns:1.23fr 1fr}.hero-stage:before{translate:-70% 0}}
+@media(max-width:760px){
+ body .home-intro{grid-template-columns:minmax(0,1fr);padding-block:36px;gap:29px}
+ body .home-preview{margin-inline:auto}
+ body .home-copy h1{font-size:clamp(2.58rem,10vw,4.4rem)}
+ .hero-stage:before{height:410px;width:850px;left:auto;right:-186px;translate:0 0}
+ .hero-stage:after{background:linear-gradient(90deg,#080808ec,#0808084d),linear-gradient(0deg,#090909 calc(100% - 390px),transparent calc(100% - 170px))}
+ body .home-copy .home-eyebrow{margin-bottom:14px;font-size:.66rem}
+ body .home-copy .home-lead{font-size:.96rem}
+ body .home-tools a{min-height:78px;padding:13px}
+ body .home-tools{gap:9px}
+ body .main-nav a {padding-inline:8px}
+ body .home-actions .button{min-height:46px}
+}
+.exam-options,.line-choices button[aria-pressed=true],.variation-book .board-frame,.review-workspace,.analysis-page .workspace-heading {animation:rise .42s var(--ease)}
+@media(min-width:761px){.account-chess .profile-search{grid-template-columns:max-content minmax(0,1fr) max-content}}
+@media(min-width:1120px){body .home-tools{grid-template-columns:repeat(4,minmax(0,1fr))}body .home-tools a{gap:11px;padding:15px 13px}}
+.progressline span,.review-progress progress::-webkit-progress-value {transition:width .42s var(--ease)}
+.review-results,.move-explanation,.account-form .field,.profile-search,.pinned-actions,.sidebar-panel [role=status],.account-form [role=alert],.workbench .board-frame {animation:rise .38s var(--ease)}
+.recharts-line-curve {animation:draw-evaluation .8s var(--ease)}
+@keyframes draw-evaluation {from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+:is(.move-list,.review-moves) button:is(.selected,[aria-pressed=true]) {animation:select-move .28s var(--ease)}
+@keyframes select-move {from{box-shadow:0 0 0 3px #fff5;scale:.96}}
+@media(prefers-reduced-motion:reduce){
+ html {scroll-behavior:auto!important}
+ *,*::before,*::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}
+}

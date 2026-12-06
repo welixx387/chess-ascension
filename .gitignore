@@ -17,3 +17,4 @@ lock-b64.txt
 # Premium module sources are checked in only as content/premium.enc.
 /content/[0-9][0-9].json
 !/content/01.json
+/content/openings-paid.json

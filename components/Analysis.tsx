@@ -112,7 +112,7 @@ export default function Analysis({gameMode=false}:{gameMode?:boolean}) {
      <button title="Перевернуть доску" className="iconbtn" onClick={()=>setFlip(!flipped)}><Repeat2 size={17}/></button>
    </div>
    <div className="move-list">{frames.slice(1).map((f,i)=><button disabled={busy} key={i} className={cursor===i+1?"selected":""} onClick={()=>jump(i+1)}>{i%2===0?Math.floor(i/2)+1+". ":""}{f.san}</button>)}</div>
-   {!!graph.length&&<div className="panel graph"><h3>Оценка в пользу белых</h3><ResponsiveContainer width="100%" height={180}><LineChart data={graph}><XAxis dataKey="n" stroke="#a59986"/><YAxis width={35} domain={[-15,15]} stroke="#a59986"/><ReferenceLine y={0} stroke="#6b655a"/><Tooltip contentStyle={{background:"#1b1916"}}/><Line dataKey="eval" stroke="#d7b27b" dot={false} isAnimationActive={false}/></LineChart></ResponsiveContainer>
+   {!!graph.length&&<div className="panel graph"><h3>Оценка в пользу белых</h3><ResponsiveContainer width="100%" height={180}><LineChart data={graph}><XAxis dataKey="n" stroke="#9a9a9a"/><YAxis width={35} domain={[-15,15]} stroke="#9a9a9a"/><ReferenceLine y={0} stroke="#656565"/><Tooltip contentStyle={{background:"#191919"}}/><Line dataKey="eval" stroke="#d6d6d6" dot={false} isAnimationActive={false}/></LineChart></ResponsiveContainer>
     <p className="muted">{delta!==null?labelLoss(delta)+" · потеря "+Math.max(0,delta).toFixed(2):"Перейди к ходу, чтобы увидеть классификацию."} Оценки приблизительные.</p></div>}
   </div>
   <div className="panel sidebar-panel">

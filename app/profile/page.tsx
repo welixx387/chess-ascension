@@ -1,3 +1,5 @@
+import AccountChessAnalysis from "@/components/analysis/AccountChessAnalysis";
+import { isPlatform } from "@/lib/platforms";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Activity, ArrowRight, BookOpen, Clock3, Crosshair, GraduationCap, ListChecks, Trophy } from "lucide-react";
@@ -44,18 +46,20 @@ export default async function Page() {
   if (!account) redirect("/auth");
 
   const user = account.user;
-  const [progress, attempts, skills, diagnostics] = await Promise.all([
-    account.db.from("lesson_progress").select("lesson_id,best_score,updated_at,completed_at").eq("user_id", user.id).order("updated_at", { ascending: false }).limit(150),
+  const [progress, attempts, skills, diagnostics, link] = await Promise.all([
+    account.db.from("lesson_progress").select("lesson_id,best_score,updated_at,completed_at").eq("user_id", user.id).order("updated_at", { ascending: false }).limit(500),
     account.db.from("puzzle_attempts").select("solved,seconds,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(300),
     account.db.from("skill_profiles").select("motif,successes,attempts,due_at").eq("user_id", user.id),
     account.db.from("diagnostics").select("result").eq("user_id", user.id).order("created_at", { ascending: false }).limit(1),
+    account.db.from("chess_profile_links").select("platform,username").eq("user_id",user.id).maybeSingle(),
   ]);
+  const pinned=link.data && isPlatform(link.data.platform) ? {platform:link.data.platform,username:String(link.data.username)} : null;
 
   const login = accountLogin(user.app_metadata.chess_login);
   const identity = login ?? user.email ?? "Ученик";
   const lessons = catalog().flatMap(module => module.lessons);
-  const openings = openingCourses.flatMap(course => course.lessons.map((lesson, index) => ({
-    id: lessonId(course.id, index + 1), title: lesson.title, free: true,
+  const openings = openingCourses.flatMap(course => course.chapters.map((lesson) => ({
+    id: lessonId(course.id, lesson.number), title: lesson.title, free: course.free,
   })));
   const allLessons = [...lessons, ...openings];
   const titles = new Map(allLessons.map(lesson => [lesson.id, lesson.title]));
@@ -94,6 +98,7 @@ export default async function Page() {
         </div>
       </div>
       <div className="account-actions">
+        <a href="#chess-profile" className="button small secondary">Анализ профиля</a>
         {account.owner
           ? <div className="account-plan"><span>Роль</span><strong>Владелец</strong></div>
           : <Link className="account-plan" href="/pricing"><span>Тариф</span><strong>{plans[account.plan] ?? plans.free}</strong></Link>}
@@ -155,6 +160,8 @@ export default async function Page() {
       </li>)}</ul>
     </section>
 
+    {link.error ? <p id="chess-profile" role="alert">Не удалось загрузить привязку. Обнови страницу.</p>
+      : <AccountChessAnalysis key={user.id} pinned={pinned}/>}
     <section className="account-card account-history" aria-labelledby="account-history">
       <div className="account-card-heading">
         <span className="account-section-icon"><BookOpen size={20} aria-hidden/></span>

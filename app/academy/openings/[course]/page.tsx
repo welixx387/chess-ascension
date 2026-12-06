@@ -1,0 +1,40 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowLeft, ArrowUpRight, Lock } from "lucide-react";
+import { session } from "@/lib/supabase";
+import { openingCourses,openingData } from "@/lib/openings";
+import { lessonId } from "@/lib/catalog";
+import VariationBook from "@/components/VariationBook";
+import "../../openings.css";
+
+export default async function Course({params}:{params:Promise<{course:string}>}) {
+  const {course}=await params;
+  const item=openingCourses.find(c=>String(c.id)===course);
+  if (!item) notFound();
+  const me=await session();
+  const unlocked=item.free || Boolean(me && (me.admin || me.plan!=="free"));
+  const lines=unlocked ? openingData(item.id)?.variants : undefined;
+  const progress=me && unlocked ? await me.db.from("lesson_progress").select("lesson_id").eq("user_id",me.user.id).like("lesson_id",course+"-%").not("completed_at","is",null):null;
+  const done=new Set(progress?.data?.map(row=>row.lesson_id));
+  return <section className="wrap subpage course-outline">
+    <Link href="/academy#openings" className="back"><ArrowLeft size={16}/> Все дебюты</Link>
+    <div className="page-title">
+      <span className="kicker">{item.side==="white"?"За белых":"За чёрных"} · {item.free?"Бесплатно":unlocked?"Доступ открыт":"PRO / LIFETIME"}</span>
+      <h1>{item.title}</h1><p>{item.summary}</p>
+      <div className="row course-links">
+        {unlocked?<a className="button secondary small" href="#variations">Справочник вариантов · {item.variantCount}</a>
+          :<><Link href="/pricing" className="button small"><Lock size={16}/> Тарифы</Link><Link className="plain" href="/academy/openings/82">Бесплатно · Испанская партия</Link></>}
+      </div>
+    </div>
+    <h2>Программа курса</h2>
+    <ol className="course-steps">
+      {item.chapters.map((chapter,i)=>{
+        const id=lessonId(item.id,chapter.number);
+        const contents=<><span>{String(i+1).padStart(2,"0")}</span><strong>{chapter.label}</strong>{unlocked?<>{done.has(id)&&<small>Освоен</small>}<ArrowUpRight size={17}/></>:<Lock size={15}/>}</>;
+        return <li key={id}>{unlocked?<Link href={"/academy/"+id} className="course-step">{contents}</Link>:<div className="course-step">{contents}</div>}</li>;
+      })}
+    </ol>
+    <p className="opening-source">Позиции взяты из <a href="https://database.lichess.org/#puzzles" target="_blank" rel="noreferrer">базы задач Lichess</a>. Варианты защиты проверены в Stockfish 19.</p>
+    {lines?.length ? <VariationBook lines={lines}/> : unlocked && <p>Справочник временно недоступен.</p>}
+  </section>;
+}

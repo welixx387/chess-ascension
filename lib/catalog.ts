@@ -29,8 +29,8 @@ export function getLesson(id:string) {
   const opening=getOpeningLesson(mod,nth);
   if(opening) {
     return {
-      lesson:opening.lesson,id,mod,nth,free:true,module:opening.course.title,
-      next:opening.course.lessons[nth]?lessonId(mod,nth+1):null,
+      lesson:opening.lesson,id,mod,nth,free:opening.course.free,module:opening.course.title,
+      next:opening.next?lessonId(mod,opening.next):null,
       openingExercise:opening.exercise,
     };
   }

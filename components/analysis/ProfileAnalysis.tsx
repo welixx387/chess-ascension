@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Activity, BookOpen, ChartNoAxesCombined, CircleUserRound, Clock3, Crosshair, ExternalLink, ListFilter, Search } from "lucide-react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import {
@@ -8,12 +8,16 @@ import {
   type Control, type Platform, type PlatformProfile, type PublicGame,
 } from "@/lib/platforms";
 
-type Props = { onReview: (game: PublicGame) => void; initialPlatform?: Platform; initialUser?: string };
+type LinkData = Pick<PlatformProfile,"platform"|"username">;
+type Props = { pinned?: LinkData | null; onReview: (game: PublicGame) => void; initialPlatform?: Platform; initialUser?: string };
 const number = Intl.NumberFormat("ru-RU");
 
-export default function ProfileAnalysis({ onReview, initialPlatform = "chesscom", initialUser = "" }: Props) {
-  const [platform, setPlatform] = useState<Platform>(initialPlatform);
-  const [user, setUser] = useState(initialUser);
+export default function ProfileAnalysis({ pinned, onReview, initialPlatform = "chesscom", initialUser = "" }: Props) {
+  const cabinet = pinned !== undefined;
+  const [saved,setSaved] = useState(pinned);
+  const [editing,setEditing] = useState(!pinned);
+  const [platform, setPlatform] = useState<Platform>(pinned?.platform ?? initialPlatform);
+  const [user, setUser] = useState(pinned?.username ?? initialUser);
   const [profile, setProfile] = useState<PlatformProfile>();
   const [mode, setMode] = useState<"all" | Control>("all");
   const [chartMode, setChartMode] = useState<Control>("rapid");
@@ -21,7 +25,7 @@ export default function ProfileAnalysis({ onReview, initialPlatform = "chesscom"
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const request = useRef<AbortController | null>(null);
-  useEffect(() => () => request.current?.abort(), []);
+
 
   const available = CONTROLS.filter(control => profile?.games.some(g => g.control === control));
   const gameData = useMemo(() => profile?.games.filter(g => mode === "all" || g.control === mode) ?? [], [profile, mode]);
@@ -29,21 +33,25 @@ export default function ProfileAnalysis({ onReview, initialPlatform = "chesscom"
   const chartControl = mode === "all" ? chartMode : mode;
   const graph = useMemo(() => ratingSeries(gameData, chartControl), [gameData, chartControl]);
 
-  async function search(event: FormEvent) {
-    event.preventDefault();
-    const selection = profileInput(user, platform);
-    if (!selection) { setError("Введи ник или вставь ссылку на публичный профиль."); return; }
+  const load = useCallback(async (selection:LinkData, pin=false) => {
     request.current?.abort();
     const controller = new AbortController();
     request.current = controller;
     setPlatform(selection.platform); setBusy(true); setError("");
     try {
       const query = new URLSearchParams({ platform: selection.platform, user: selection.username });
-      const response = await fetch("/api/analysis/profile?" + query, { signal: controller.signal });
+      const response = await fetch(pin ? "/api/profile/chess" : "/api/analysis/profile?" + query, {
+        signal: controller.signal,
+        ...(pin ? { method:"POST", headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.fromEntries(query)) } : {})
+      });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Профиль недоступен.");
       const result = data as PlatformProfile;
       if (controller.signal.aborted) return;
+      if (pin) {
+        setSaved({platform:result.platform,username:result.username});
+        setEditing(false); setUser(result.username);
+      }
       setProfile(result); setMode("all"); setVisible(8);
       const chartControl = CONTROLS.find(control => result.games.filter(g => g.control === control && g.rated && g.rating !== null).length > 1);
       setChartMode(chartControl || result.ratings[0]?.control || "rapid");
@@ -52,30 +60,57 @@ export default function ProfileAnalysis({ onReview, initialPlatform = "chesscom"
     } finally {
       if (request.current === controller) { request.current = null; setBusy(false); }
     }
+  }, []);
+  useEffect(()=>{
+    if (pinned) void load(pinned);
+    return ()=>request.current?.abort();
+  },[pinned,load]);
+
+  function search(event: FormEvent) {
+    event.preventDefault();
+    const selection = profileInput(user,platform);
+    if (!selection) { setError("Введи ник или вставь ссылку на публичный профиль."); return; }
+    if (!busy) void load(selection,cabinet);
+  }
+  async function detach(){
+    setBusy(true);setError("");
+    try {
+      const response = await fetch("/api/profile/chess",{method:"DELETE"});
+      if(!response.ok) throw Error();
+      setSaved(null);setProfile(undefined);setUser("");setEditing(true);
+    } catch {setError("Не удалось открепить профиль. Повтори попытку.");}
+    finally {setBusy(false);}
   }
 
   return <section className="profile-studio" aria-label="Анализ профиля">
-    <form className="profile-search studio-pane" onSubmit={search}>
+    {saved && !editing && <div className="pinned-actions studio-pane">
+      <div><p>Закреплённый профиль · {PROVIDER[saved.platform]}</p><strong>{saved.username}</strong></div>
+      <button disabled={busy} className="button small" onClick={()=>load(saved)}>Обновить</button>
+      <button disabled={busy} className="button secondary small" onClick={()=>{setPlatform(saved.platform);setUser(saved.username);setEditing(true);setError("");}}>Изменить</button>
+      <button disabled={busy} className="plain" onClick={detach}>Открепить</button>
+    </div>}
+    {editing && <form className="profile-search studio-pane" onSubmit={search}>
       <div className="profile-search-intro">
         <span className="pane-icon"><CircleUserRound size={20}/></span>
-        <div><h2>Публичный профиль</h2><p>Ник или ссылка. Вход на площадку не нужен.</p></div>
+        <div><h2>Публичный профиль</h2><p>{cabinet?"Сохраним ник и площадку. Статистика загрузится при входе в кабинет.":"Ник или ссылка. Вход на площадку не нужен."}</p></div>
       </div>
       <div className="segmented profile-platform" aria-label="Шахматная площадка">
         {(["chesscom", "lichess"] as const).map(p =>
-          <button key={p} type="button" aria-pressed={platform === p} onClick={() => setPlatform(p)}>
+          <button key={p} type="button" disabled={busy} aria-pressed={platform === p} onClick={() => setPlatform(p)}>
             <span className="platform-dot" aria-hidden/>{PROVIDER[p]}
           </button>)}
       </div>
       <label className="profile-search-input">
         <Search size={18} aria-hidden />
-        <input aria-label="Ник или ссылка на профиль" placeholder={platform === "chesscom" ? "Ник или chess.com/member/…" : "Ник или lichess.org/@/…"} value={user} maxLength={240} onChange={event => setUser(event.target.value)} required/>
+        <input aria-label="Ник или ссылка на профиль" placeholder={platform === "chesscom" ? "Ник или chess.com/member/…" : "Ник или lichess.org/@/…"} value={user} disabled={busy} maxLength={240} onChange={event => setUser(event.target.value)} required/>
       </label>
-      <button className="button profile-submit" disabled={!user.trim() || busy}><Search size={17} aria-hidden/>{busy ? "Загрузка…" : "Найти профиль"}</button>
+      <button className="button profile-submit" disabled={!user.trim() || busy}><Search size={17} aria-hidden/>{busy ? "Загрузка…" : cabinet ? "Закрепить профиль" : "Найти профиль"}</button>
+      {saved && <button disabled={busy} className="plain" type="button" onClick={()=>{setEditing(false);setError("");}}>Отмена</button>}
+    </form>}
       {error && <p className="studio-message bad" role="alert">{error}</p>}
       {busy && <p className="studio-message" role="status">Загружаем рейтинги и завершённые партии…</p>}
-    </form>
 
-    {!profile && <div className="studio-brief">
+    {!cabinet && !profile && <div className="studio-brief">
       <article><ChartNoAxesCombined size={21}/><h3>Динамика рейтинга</h3><p>Рапид, блиц и пуля по отдельности. Только результаты из публичных записей.</p></article>
       <article><BookOpen size={21}/><h3>Последние партии</h3><p>Победы и поражения за каждый цвет, частые дебюты и фильтр по контролю.</p></article>
       <article><Crosshair size={21}/><h3>Точка для разбора</h3><p>Выбери партию из списка и найди критические моменты со Stockfish.</p></article>
@@ -142,11 +177,11 @@ export default function ProfileAnalysis({ onReview, initialPlatform = "chesscom"
             </div>
             {graph.length > 1 ? <ResponsiveContainer width="100%" height={176} initialDimension={{width:460,height:176}}>
               <LineChart data={graph} margin={{top:10,right:10,bottom:0,left:0}}>
-                <CartesianGrid vertical={false} stroke="#373732"/>
-                <XAxis dataKey="index" tick={{fill:"#a9a69d"}} tickFormatter={p => graph[Number(p)]?.date ?? ""} minTickGap={30}/>
-                <YAxis width={47} domain={["dataMin - 10", "dataMax + 10"]} tick={{fill:"#a9a69d"}}/>
-                <Tooltip labelFormatter={p => graph[Number(p)]?.date ?? ""} formatter={v => [typeof v === "number" ? number.format(v) : "—","Рейтинг"]} contentStyle={{background:"#242421",border:"1px solid #6d624e"}}/>
-                <Line type="linear" dataKey="rating" stroke="#f1cf8a" strokeWidth={2} dot={graph.length < 10} activeDot={{r:5}} isAnimationActive={false}/>
+                <CartesianGrid vertical={false} stroke="#363636"/>
+                <XAxis dataKey="index" tick={{fill:"#a6a6a6"}} tickFormatter={p => graph[Number(p)]?.date ?? ""} minTickGap={30}/>
+                <YAxis width={47} domain={["dataMin - 10", "dataMax + 10"]} tick={{fill:"#a6a6a6"}}/>
+                <Tooltip labelFormatter={p => graph[Number(p)]?.date ?? ""} formatter={v => [typeof v === "number" ? number.format(v) : "—","Рейтинг"]} contentStyle={{background:"#242424",border:"1px solid #626262"}}/>
+                <Line type="linear" dataKey="rating" stroke="#f0f0f0" strokeWidth={2} dot={graph.length < 10} activeDot={{r:5}} isAnimationActive={false}/>
               </LineChart>
             </ResponsiveContainer> : <div className="chart-empty"><Activity size={21}/><p>Для графика нужно хотя бы две рейтинговые партии этого контроля.</p></div>}
           </div>

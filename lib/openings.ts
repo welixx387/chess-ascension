@@ -1,28 +1,35 @@
-import white from "@/content/openings-white.json";
-import black from "@/content/openings-black.json";
+import fs from "node:fs";
+import path from "node:path";
+import index from "@/content/openings-index.json";
 import type { Lesson } from "./types";
 
-type OpeningUnit = Omit<Lesson, "fen" | "need" | "theme"> & { setup: string; prompt: string };
-type CourseContent = { id: number; title: string; summary: string; lessons: OpeningUnit[] };
-type OpeningCourse = CourseContent & { side: "white" | "black" };
+export const openingCourses = index;
+export type OpeningLine = {eco:string;name:string;line:string};
+type Unit = Lesson & {number:number;ply:number;prompt:string};
+type CourseData = {id:number; lessons:Unit[]; variants:OpeningLine[]};
+const cache = new Map<string,CourseData[]>();
 
-export const openingCourses: OpeningCourse[] = [
-  ...(white as CourseContent[]).map(course => ({ ...course, side: "white" as const })),
-  ...(black as CourseContent[]).map(course => ({ ...course, side: "black" as const })),
-];
-
-export function getOpeningLesson(courseId: number, number: number) {
-  const course = openingCourses.find(candidate => candidate.id === courseId);
-  const unit = course?.lessons[number - 1];
-  if (!course || !unit) return null;
-  const { setup, prompt, line, branches, ...content } = unit;
-  const lesson: Lesson = {
-    ...content,
-    need: "Достаточно знать ходы фигур и правила рокировки. На доске можно пройти вариант с первого хода.",
-    fen: "start",
-    theme: "opening",
-    line: setup + " " + line,
-    branches: branches?.map(branch => setup + " " + branch),
-  };
-  return { course, lesson, exercise: { ply: setup.split(/\s+/).length, prompt } };
+export function openingData(id:number) {
+  const file = id===82 ? "openings-spanish.json" : "openings-paid.json";
+  if (!cache.has(file)) {
+    const src=path.join(process.cwd(),"content",file);
+    cache.set(file,fs.existsSync(src)?JSON.parse(fs.readFileSync(src,"utf8")):[]);
+  }
+  return cache.get(file)?.find(c=>c.id===id);
+}
+export function openingChapter(id:string) {
+  if (!/^\d\d-\d\d$/.test(id)) return null;
+  const [mod,nth]=id.split("-").map(Number);
+  const course=openingCourses.find(c=>c.id===mod);
+  const chapter=course?.chapters.find(c=>c.number===nth);
+  return course && chapter ? {course,chapter} : null;
+}
+export function getOpeningLesson(courseId:number, number:number) {
+  const course=openingCourses.find(c=>c.id===courseId);
+  if (!course) return null;
+  const unit=openingData(courseId)?.lessons.find(u=>u.number===number);
+  if (!unit) return null;
+  const {ply,prompt,...lesson}=unit;
+  const index=course.chapters.findIndex(c=>c.number===number);
+  return {course,lesson,exercise:{ply,prompt},next:course.chapters[index+1]?.number};
 }

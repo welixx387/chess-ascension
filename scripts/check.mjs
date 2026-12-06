@@ -24,33 +24,39 @@ for (const file of fs.readdirSync('content').filter(f=>/^\d\d\.json$/.test(f))) 
   }
 }
 const openingIds = new Set();
-for (const side of ['white', 'black']) {
-  const courses = JSON.parse(fs.readFileSync('content/openings-'+side+'.json', 'utf8'));
-  for (const course of courses) {
-    assert(Number.isInteger(course.id) && course.id>=81 && course.id<=99 && !openingIds.has(course.id), 'invalid opening course ID');
-    assert(course.title && course.summary && course.lessons.length>=2, 'incomplete opening course '+course.id);
-    openingIds.add(course.id);
-    for (const [index, unit] of course.lessons.entries()) {
-      try {
-        assert(unit.title && !titles.has(unit.title), 'missing or duplicate title');
-        assert(unit.setup && unit.line && unit.branches.length && unit.theory.length>=3, 'missing opening positions or theory');
-        assert(unit.goal && unit.drill && unit.mistake && unit.note && unit.prompt, 'incomplete opening lesson');
-        assert(unit.quiz.length>=3 && unit.quiz.every(answer=>answer.length===5 && answer.every(Boolean) &&
-          new Set(answer.slice(1,4)).size===3), 'incomplete opening questions');
-        for (const continuation of [unit.line, ...unit.branches]) {
-          const board = new Chess();
-          for (const move of (unit.setup+' '+continuation).split(/\s+/)) board.move(move, {strict:true});
-          openingLines++;
-        }
-        titles.add(unit.title);
-        openingLessons++;
-      } catch (error) {
-        errors.push('Opening '+course.id+' #'+(index+1)+' '+error.message);
-      }
+const manifest=JSON.parse(fs.readFileSync('content/openings-index.json','utf8'));
+assert.deepEqual(manifest.filter(c=>c.free).map(c=>c.id),[82]);
+const books=['spanish','paid'].flatMap(group=>{
+  const file='content/openings-'+group+'.json';
+  return fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):[];
+});
+for(const course of manifest) {
+  assert(!openingIds.has(course.id) && course.id>=81 && course.id<=92);
+  openingIds.add(course.id);
+  const data=books.find(c=>c.id===course.id);
+  if(!data && !course.free && process.env.VERCEL_ENV!=='production')continue;
+  assert(data && data.lessons.length===course.chapters.length && course.variantCount===data.variants.length);
+  assert(course.chapters[0].kind==='base' && course.chapters.filter(c=>c.kind==='trap').length>=20);
+  assert.equal(new Set(course.chapters.map(c=>c.number)).size,course.chapters.length);
+  for (const [index,unit] of data.lessons.entries()){
+    assert(unit.title===course.chapters[index].title && unit.number===course.chapters[index].number);
+    assert(unit.goal&&unit.note&&unit.theory.length>=3&&unit.prompt&&unit.drill&&unit.mistake);
+    assert(unit.quiz.length>=3&&unit.quiz.every(q=>q.length===5&&q.every(Boolean)&&new Set(q.slice(1,4)).size===3),unit.title);
+    assert(unit.ply>=0 && unit.ply<unit.line.split(' ').length && unit.branches.length);
+    for(const line of [unit.line,...unit.branches]){
+      const b=unit.fen==='start'?new Chess():new Chess(unit.fen);
+      for(const move of line.split(/\s+/))b.move(move,{strict:true});
+      openingLines++;
     }
+    openingLessons++;
+  }
+  for(const variant of data.variants){
+    const b=new Chess();
+    for(const move of variant.line.split(/\s+/))b.move(move,{strict:true});
+    openingLines++;
   }
 }
-assert(openingIds.size>10, 'expected more than 10 opening courses');
+assert.equal(openingIds.size,12);
 let puzzles=0;
 if(fs.existsSync('data/puzzles.json')) {
   for(const [id,fen,line] of JSON.parse(fs.readFileSync('data/puzzles.json','utf8'))) {

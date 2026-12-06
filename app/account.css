@@ -1,8 +1,8 @@
 .account-page {
-  --account-border: #bfb9aa2b;
-  --account-gold: #f2d394;
-  --account-muted: #bab9b7;
-  --account-glass: linear-gradient(145deg, #ffffff09, transparent 70%), #17191c;
+  --account-border: #b9b9b92b;
+  --account-gold: #f4f4f4;
+  --account-muted: #b9b9b9;
+  --account-glass: linear-gradient(145deg, #ffffff09, transparent 70%), #191919;
   max-width: 1140px;
   display: grid;
   gap: clamp(17px, 2.4vw, 29px);
@@ -15,10 +15,10 @@
   flex-wrap: wrap;
   gap: 16px;
   padding: clamp(16px, 3vw, 30px);
-  border: 1px solid #e8c48a38;
+  border: 1px solid #e7e7e738;
   border-radius: 17px;
-  background: linear-gradient(108deg, #ddae6b15, transparent 64%), #161719;
-  box-shadow: inset 0 1px 0 #f6e5ca18, 0 10px 24px #0003;
+  background: linear-gradient(108deg, #d3d3d315, transparent 64%), #171717;
+  box-shadow: inset 0 1px 0 #ffffff18, 0 10px 24px #00000033;
 }
 .account-identity, .account-actions {
   display: flex;
@@ -32,9 +32,9 @@
   place-items: center;
   width: clamp(44px, 6vw, 63px);
   aspect-ratio: 1;
-  border: 1px solid #f6cf885c;
+  border: 1px solid #f1f1f15c;
   border-radius: 13px;
-  background: #d7a25924;
+  background: #c8c8c824;
   color: var(--account-gold);
   font-size: clamp(1.05rem, 3vw, 1.48rem);
   font-weight: 730;
@@ -65,9 +65,9 @@
   font-size: .77rem;
 }
 .account-plan strong { color: var(--account-gold); font-size: .84rem; }
-a.account-plan:hover { border-color: #e8c48a88; }
+a.account-plan:hover { border-color: #e7e7e788; }
 .account-actions .button { min-height: 40px; }
-.site-header .account-link[aria-current="page"] { color: var(--gold); border-color: #efca8a66; }
+.site-header .account-link[aria-current="page"] { color: var(--gold); border-color: #ededed66; }
 
 .account-overview {
   display: grid;
@@ -95,9 +95,9 @@ a.account-plan:hover { border-color: #e8c48a88; }
   place-items: center;
   width: 39px;
   aspect-ratio: 1;
-  border: 1px solid #e8c48a38;
+  border: 1px solid #e7e7e738;
   border-radius: 9px;
-  background: #f1c47b14;
+  background: #e8e8e814;
   color: var(--account-gold);
 }
 .account-progress, .account-next { display: flex; flex-direction: column; gap: 16px; }
@@ -115,9 +115,9 @@ a.account-plan:hover { border-color: #e8c48a88; }
   border: 0;
   border-radius: 20px;
   color: var(--account-gold);
-  background: #3a3632;
+  background: #373737;
 }
-.account-meter progress::-webkit-progress-bar { background: #3a3632; }
+.account-meter progress::-webkit-progress-bar { background: #373737; }
 .account-meter progress::-webkit-progress-value { background: var(--account-gold); border-radius: 20px; }
 .account-meter progress::-moz-progress-bar { background: var(--account-gold); border-radius: 20px; }
 .account-continue {
@@ -137,28 +137,28 @@ a.account-plan:hover { border-color: #e8c48a88; }
   justify-content: center;
   min-height: 43px;
   border-color: var(--account-gold);
-  color: #171512;
+  color: #151515;
   background: var(--account-gold);
   box-shadow: none;
 }
-.account-continue .button:hover { color: #171512; background: #ffe1a5; }
+.account-continue .button:hover { color: #151515; background: #ffffff; }
 
 .account-next {
-  background: linear-gradient(142deg, #f8f2e6, #e6dece);
-  border-color: #fff3dc;
-  color: #221e1a;
+  background: linear-gradient(142deg, #f2f2f2, #dedede);
+  border-color: #f3f3f3;
+  color: #1f1f1f;
 }
-.account-next .account-section-icon { background: #211a1111; color: #584323; border-color: #35250938; }
-.account-next p { color: #4a433a; font-size: .9rem; line-height: 1.53; }
+.account-next .account-section-icon { background: #1b1b1b11; color: #454545; border-color: #26262638; }
+.account-next p { color: #444444; font-size: .9rem; line-height: 1.53; }
 .account-next .account-repeat { font-size: .82rem; }
-.account-next :focus-visible { outline-color: #6a470b; }
+.account-next :focus-visible { outline-color: #494949; }
 .account-workout-links { display: grid; align-items: start; gap: 8px; margin-top: auto; }
 .account-workout-link {
   display: inline-flex;
   align-items: center;
   justify-self: start;
   gap: 8px;
-  color: #272019;
+  color: #212121;
   font-size: .92rem;
   font-weight: 720;
   text-underline-offset: 4px;
@@ -170,12 +170,12 @@ a.account-plan:hover { border-color: #e8c48a88; }
   align-items: center;
   flex-wrap: wrap;
   gap: 6px 8px;
-  color: #413a32;
+  color: #3b3b3b;
   padding-top: 10px;
-  border-top: 1px solid #36281428;
+  border-top: 1px solid #29292928;
   font-size: .82rem;
 }
-.account-diagnostic-link strong { margin-left: auto; color: #332318; }
+.account-diagnostic-link strong { margin-left: auto; color: #262626; }
 .account-diagnostic-link:hover span { text-decoration: underline; text-underline-offset: 3px; }
 
 .account-tactics-heading {
@@ -222,8 +222,8 @@ a.account-plan:hover { border-color: #e8c48a88; }
   max-width: 450px;
   margin-inline: auto;
   border-radius: 16px;
-  border-color: #e8c48a50;
-  background: linear-gradient(145deg, #ffffff0a, transparent 76%), #17191c;
+  border-color: #e7e7e750;
+  background: linear-gradient(145deg, #ffffff0a, transparent 76%), #191919;
 }
 @media (max-width: 760px) {
   .account-overview { grid-template-columns: minmax(0, 1fr); gap: 9px; }
@@ -236,3 +236,10 @@ a.account-plan:hover { border-color: #e8c48a88; }
   .account-lesson-status { grid-column: 1; grid-row: 2; }
   .account-score { grid-column: 2; grid-row: 1 / span 2; }
 }
+.account-chess {min-width:0;scroll-margin-top:125px;margin-block:28px}
+.account-chess h2 {margin-bottom:18px;font:700 clamp(1.45rem,3vw,2rem)/1.15 var(--sans);letter-spacing:-.04em}
+.pinned-actions {display:flex;align-items:center;flex-wrap:wrap;gap:12px;padding:18px}
+.pinned-actions>div {flex:1 1 220px;overflow-wrap:anywhere}
+.pinned-actions p {font-size:.85rem}
+.account-chess .profile-search-intro {grid-column:1/-1}
+.account-chess [hidden] {display:none}

@@ -10,6 +10,9 @@ import "./glass.css";
 import "./studio.css";
 import "./board.css";
 import "./account.css";
+import "@fontsource-variable/playfair-display/wght-italic.css";
+import "./noir.css";
+import Motion from "@/components/Motion";
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.APP_ORIGIN || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? "https://" + process.env.VERCEL_PROJECT_PRODUCTION_URL : "http://localhost:3000")),
@@ -40,7 +43,7 @@ export default function Root({ children }: { children: React.ReactNode }) {
     <header className="site-header">
       <div className="wrap header-inner"><Brand/><SiteNav/></div>
     </header>
-    <main id="main">{children}</main>
+    <Motion/><main id="main">{children}</main>
     <footer className="site-footer">
       <div className="wrap footer-inner">
         <div className="footer-brand"><Brand/><p>Интерактивная шахматная академия</p></div>

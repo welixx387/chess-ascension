@@ -313,13 +313,13 @@ export default function GameReview({ initial, backToProfile }: { initial?: Publi
             const ply = Number(state?.activeLabel);
             if (state?.activeLabel !== undefined && Number.isFinite(ply)) jump(ply, true);
           }}>
-            <CartesianGrid stroke="#373732" vertical={false}/>
-            <XAxis dataKey="ply" tick={{fill:"#a9a69d"}} tickFormatter={p => String(Math.ceil(Number(p) / 2))} minTickGap={22}/>
-            <YAxis domain={[-15,15]} ticks={[-10,-5,0,5,10]} width={33} tick={{fill:"#a9a69d"}}/>
-            <ReferenceLine y={0} stroke="#bca578"/>
-            <ReferenceLine x={cursor} stroke="#e9c57b" strokeDasharray="4 4"/>
-            <Tooltip formatter={v => [typeof v === "number" ? scoreText(v) : "—", "Оценка"]} labelFormatter={(p) => frameLabel(game.frames[Number(p)] || game.frames[0])} contentStyle={{background:"#242421",border:"1px solid #6d624e"}}/>
-            <Line type="linear" dataKey="value" stroke="#f0cc82" strokeWidth={2} dot={false} activeDot={{r:5}} isAnimationActive={false}/>
+            <CartesianGrid stroke="#363636" vertical={false}/>
+            <XAxis dataKey="ply" tick={{fill:"#a6a6a6"}} tickFormatter={p => String(Math.ceil(Number(p) / 2))} minTickGap={22}/>
+            <YAxis domain={[-15,15]} ticks={[-10,-5,0,5,10]} width={33} tick={{fill:"#a6a6a6"}}/>
+            <ReferenceLine y={0} stroke="#c6c6c6"/>
+            <ReferenceLine x={cursor} stroke="#e6e6e6" strokeDasharray="4 4"/>
+            <Tooltip formatter={v => [typeof v === "number" ? scoreText(v) : "—", "Оценка"]} labelFormatter={(p) => frameLabel(game.frames[Number(p)] || game.frames[0])} contentStyle={{background:"#242424",border:"1px solid #626262"}}/>
+            <Line type="linear" dataKey="value" stroke="#ededed" strokeWidth={2} dot={false} activeDot={{r:5}} isAnimationActive={false}/>
           </LineChart>
         </ResponsiveContainer>
       </div>

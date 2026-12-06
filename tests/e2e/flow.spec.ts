@@ -67,13 +67,15 @@ test("home prioritizes the first lesson and fits narrow phone widths",async({pag
 test("opening courses use the lesson board and can be graded as a guest",async({page,request})=>{
  await page.goto("/academy#openings");
  await expect(page.locator("#openings .opening-card")).toHaveCount(12);
- await expect(page.locator("#openings .opening-card a")).toHaveCount(24);
- await page.locator('#openings a[href="/academy/81-01"]').click();
- await expect(page.getByRole("heading",{level:1})).toContainText("Итальянская партия");
+ await expect(page.locator("#openings .opening-card a")).toHaveCount(12);
+ await page.locator('#openings a[href="/academy/openings/82"]').click();
+ await expect(page.getByRole("heading",{level:1})).toContainText("Испанская партия");
+ await page.locator('a[href="/academy/82-01"]').first().click();
  await expect(page.getByTestId("board")).toBeVisible();
  const origin=new URL(page.url()).origin;
- const response=await request.post("/api/lesson/81-01",{headers:{origin},data:{
-  q0:"Поддержать возможное d4",q1:"Пешку e4",q2:"Поле f1 для коня",model:"f1c4",
+ expect((await request.post("/api/lesson/81-03",{headers:{origin},data:{}})).status()).toBe(403);
+ const response=await request.post("/api/lesson/82-01",{headers:{origin},data:{
+  q0:"Пешку e5",q1:"Пару слонов и открытую диагональ",q2:"c3",model:"f1b5",
  }});
  expect(response.status()).toBe(200);
  expect(await response.json()).toMatchObject({correct:4,total:4});

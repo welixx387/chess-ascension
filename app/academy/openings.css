@@ -34,7 +34,7 @@
   padding: 14px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: #1c1e23;
+  background: #1e1e1e;
 }
 .opening-card h4 { font-size: 1rem; line-height: 1.33; }
 .opening-card p { margin-bottom: 5px; font-size: .82rem; line-height: 1.45; }
@@ -58,3 +58,21 @@
   .opening-grid { grid-template-columns: minmax(0, 1fr); }
   .opening-library { margin-top: 32px; }
 }
+.opening-card small {margin-top:auto;color:var(--muted)}
+.opening-card a {border-top:1px solid var(--line);margin-top:7px;padding-top:12px}
+.course-links {margin-top:20px}
+.course-steps {padding:0;margin:20px 0 40px;list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.course-step {display:flex;padding:15px 18px;gap:14px;align-items:center;height:100%;font-size:.95rem}
+.course-step strong {flex:1;font-weight:580}
+.course-step span,.course-step svg,.course-step small {color:var(--muted);font-variant-numeric:tabular-nums}
+.variation-book {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.92fr);align-items:start;gap:32px;scroll-margin-top:120px;border-top:1px solid var(--line);padding-top:32px}
+.variation-book p,.variation-book input,.variation-book h3 {margin:12px 0}
+.variation-book p {font-size:.92rem}
+.variation-book a {text-decoration:underline}
+.line-choices {max-height:450px;overflow:auto;overscroll-behavior:contain;display:grid;gap:5px}
+.line-choices button {display:grid;text-align:left;gap:5px;padding:12px;border-radius:12px;background:#ffffff06;border:1px solid transparent;color:white;transition:background .22s,border-color .22s}
+.line-choices button[aria-pressed=true] {background:#fff2;border-color:#ffffff55}
+.line-choices button:hover {background:#ffffff18}
+.line-choices span {font-size:.8rem;color:#bbb}
+@media(max-width:760px){.course-steps,.variation-book {grid-template-columns:minmax(0,1fr)}.line-choices {max-height:205px}.course-step {padding:12px;gap:9px;font-size:.87rem}.course-outline .page-title h1 {font-size:2.45rem}.variation-book aside {padding:12px}}
+.opening-source {margin:-15px 0 26px;font-size:.88rem}.opening-source a {text-decoration:underline}

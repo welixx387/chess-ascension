@@ -23,4 +23,4 @@ export async function proxy(req:NextRequest) {
   await supabase.auth.getUser();
   return out;
 }
-export const config={matcher:["/academy/:path*","/auth/:path*","/profile","/admin","/billing/:path*","/pricing","/api/auth","/api/lesson/:path*","/api/admin","/api/payments","/api/puzzles","/api/diagnostic"]};
+export const config={matcher:["/academy/:path*","/auth/:path*","/profile","/admin","/billing/:path*","/pricing","/api/auth","/api/profile/chess","/api/lesson/:path*","/api/admin","/api/payments","/api/puzzles","/api/diagnostic"]};

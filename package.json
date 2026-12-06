@@ -13,8 +13,9 @@
     "verify": "node scripts/check.mjs",
     "e2e": "playwright test",
     "seed": "node scripts/seed.mjs",
-    "course:prepare": "node --env-file-if-exists=.env.local scripts/course-content.mjs prepare",
-    "course:pack": "node --env-file-if-exists=.env.local scripts/course-content.mjs pack"
+    "course:prepare": "node --env-file-if-exists=.env.local scripts/course-content.mjs prepare && node --env-file-if-exists=.env.local scripts/opening-content.mjs",
+    "course:pack": "node --env-file-if-exists=.env.local scripts/course-content.mjs pack",
+    "openings:pack": "node --env-file-if-exists=.env.local scripts/opening-content.mjs pack"
   },
   "dependencies": {
     "@fontsource-variable/onest": "5.3.1",

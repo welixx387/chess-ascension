@@ -27,7 +27,7 @@ export default function Demo() {
       return true;
     }}/>
     <div className="challenge-controls">
-      <p className={move ? "challenge-success" : ""} aria-live="polite">{move && <Check size={17} aria-hidden/>}{status || "Выбери фигуру и клетку."}</p>
+      <p key={status} className={move ? "challenge-success" : ""} aria-live="polite">{move && <Check size={17} aria-hidden/>}{status || "Выбери фигуру и клетку."}</p>
       <div>
         <button type="button" className="iconbtn" title="Подсказка" aria-label="Подсказка" disabled={Boolean(move)} onClick={() => setStatus("Конь на c3 может дать мат с d5.")}><Lightbulb size={18}/></button>
         <button type="button" className="iconbtn" title="Сбросить позицию" aria-label="Сбросить позицию" onClick={() => { setFen(position); setMove(""); setStatus(""); }}><RotateCcw size={17}/></button>

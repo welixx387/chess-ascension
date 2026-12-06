@@ -1,15 +1,20 @@
+import {openingChapter} from "@/lib/openings";
 import {notFound} from "next/navigation";
 import Link from "next/link";
 import {Lock} from "lucide-react";
 import View from "@/components/Lesson";
 import {getLesson,lessonExam} from "@/lib/catalog";
 import {session} from "@/lib/supabase";
-export async function generateMetadata({params}:{params:Promise<{id:string}>}){return {title:getLesson((await params).id)?.lesson.title||"Урок"};}
+export async function generateMetadata({params}:{params:Promise<{id:string}>}){const {id}=await params;return {title:openingChapter(id)?.chapter.title||getLesson(id)?.lesson.title||"Урок"};}
 export default async function Page({params}:{params:Promise<{id:string}>}){
- const item=getLesson((await params).id);
+ const {id}=await params;
+ const opening=openingChapter(id);
+ const info=opening ? {free:opening.course.free,module:opening.course.title,title:opening.chapter.title} : getLesson(id);
+ if(!info)notFound();
+ const user=info.free?null:await session();
+ if(!info.free&&(!user||(!user.admin&&user.plan==="free")))return <section className="wrap subpage"><div className="panel gate"><Lock size={30}/><div className="kicker">{info.module}</div><h1>{"title" in info?info.title:info.lesson.title}</h1><p>Этот урок входит в PRO и LIFETIME. Бесплатно доступны первые десять уроков и вся Испанская партия.</p><div className="row"><Link className="button" href="/academy/openings/82">Испанская партия</Link><Link className="button secondary" href="/pricing">Тарифы</Link></div></div></section>;
+ const item=getLesson(id);
  if(!item)notFound();
- const user=item.free?null:await session();
- if(!item.free&&(!user||(!user.admin&&user.plan==="free")))return <section className="wrap subpage"><div className="panel gate"><Lock size={30}/><div className="kicker">{item.module}</div><h1>{item.lesson.title}</h1><p>Этот урок входит в PRO и LIFETIME. Во время открытого запуска можно пройти первые десять уроков.</p><div className="row"><Link className="button" href="/academy/01-01">Открыть урок</Link><Link className="button secondary" href="/pricing">Посмотреть условия</Link></div></div></section>;
  const questions=lessonExam(item.id).map(({answer,explanation,...q})=>q);
  return <View {...item} questions={questions}/>;
 }

@@ -1,3 +1,4 @@
+import { openingChapter } from "@/lib/openings";
 import { body, json, sameOrigin } from "@/lib/http";
 import { lessonExam, getLesson, checkAnswer } from "@/lib/catalog";
 import { session } from "@/lib/supabase";
@@ -7,7 +8,7 @@ const payload=z.record(z.string().max(30),z.string().max(500)).refine(v=>Object.
 export async function POST(req:Request,{params}:{params:Promise<{id:string}>}) {
   if(!sameOrigin(req)) return json({error:"Недопустимый источник запроса."},403);
   const {id}=await params;
-  const lesson=getLesson(id);
+  const lesson=openingChapter(id)?.course ?? getLesson(id);
   if(!lesson) return json({error:"Урок не найден."},404);
   const account=await session();
   if(!lesson.free && (!account || (account.plan==="free"&&!account.admin))) return json({error:"Урок доступен по платному тарифу."},403);

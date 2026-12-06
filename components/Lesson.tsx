@@ -27,7 +27,7 @@ export function Replay({fen,line,branches=[]}:{fen:string;line:string;branches?:
       <button className="iconbtn" title="Следующий ход" disabled={at===frames.length-1} onClick={()=>jump(at+1)}><ChevronRight size={19}/></button>
       <button className="iconbtn" title="Перевернуть доску" onClick={()=>setFlip(!flipped)}><Repeat2 size={17}/></button>
     </div>
-    <div className="move-list" aria-label="Ходы примера">{frames.slice(1).map((f,i)=><button key={i} className={at===i+1?"selected":""} onClick={()=>jump(i+1)}>{i%2===0?<small>{Math.floor(i/2)+1}.</small>:""} {f.san}</button>)}</div>
+    <div className="move-list" aria-label="Ходы примера">{frames.slice(1).map((f,i)=><button key={i} className={at===i+1?"selected":""} onClick={()=>jump(i+1)}>{frames[i].fen.split(" ")[1]==="w"||i===0?<small>{frames[i].fen.split(" ")[5]}{frames[i].fen.split(" ")[1]==="w"?".":"…"}</small>:""} {f.san}</button>)}</div>
     {variation&&<button className="plain gold" onClick={()=>setVariation(undefined)}>Вернуться к примеру</button>}
   </div>;
 }
@@ -80,7 +80,7 @@ function Exam({id,questions,next}:{id:string;questions:Q[];next:string|null}) {
     <h3>{q.prompt}</h3>
     {position?<div className="exam-board"><span className="muted">{answer?"Выбран ход "+notation:side(position)+" ходят"}</span><Board fen={position} marked={answer} onMove={answer?undefined:v=>{choose(v);return true;}}/>
       {answer&&<button className="plain gold" onClick={()=>{const copy={...answers};delete copy[q.id];setAnswers(copy);}}>Выбрать другой ход</button>}
-    </div>:<div className="stack">{q.options?.map(opt=><button type="button" aria-pressed={opt===answer} key={opt} className={"option"+(opt===answer?" active":"")} onClick={()=>choose(opt)}>{opt}</button>)}</div>}
+    </div>:<div key={q.id} className="stack exam-options">{q.options?.map(opt=><button type="button" aria-pressed={opt===answer} key={opt} className={"option"+(opt===answer?" active":"")} onClick={()=>choose(opt)}>{opt}</button>)}</div>}
     <div className="row exam-nav">
       <button className="button secondary small" disabled={index===0||pending} onClick={()=>setIndex(index-1)}>Назад</button>
       {index<questions.length-1?<button className="button small" onClick={()=>setIndex(index+1)} disabled={!answer||pending}>Дальше</button>:
@@ -92,7 +92,7 @@ function Exam({id,questions,next}:{id:string;questions:Q[];next:string|null}) {
 export default function LessonView({id,module,lesson,questions,next}:{id:string;module:string;lesson:Lesson;questions:Q[];next:string|null}) {
   const [tab,setTab]=useState<"theory"|"test">("theory");
   return <section className="wrap subpage">
-    <Link href="/academy" className="back"><ArrowLeft size={15}/> Программа академии</Link>
+    <Link href={Number(id.slice(0,2))>=81?"/academy/openings/"+id.slice(0,2):"/academy"} className="back"><ArrowLeft size={15}/> {Number(id.slice(0,2))>=81?"Программа дебюта":"Программа академии"}</Link>
     <div className="page-title"><span className="kicker">{module}</span><h1>{lesson.title}</h1><p>{lesson.goal}</p></div>
     <div className="tabs"><button className={tab==="theory"?"selected":""} onClick={()=>setTab("theory")}>Урок</button><button className={tab==="test"?"selected":""} onClick={()=>setTab("test")}>Тест · {questions.length}</button></div>
     <div hidden={tab!=="theory"} className="lesson-layout">

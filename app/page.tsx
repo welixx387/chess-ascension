@@ -33,10 +33,10 @@ export default function Home() {
   ];
 
   return <div className="academy-home">
-    <section className="wrap home-intro" aria-labelledby="home-title">
+    <div className="hero-stage"><section className="wrap home-intro" aria-labelledby="home-title">
       <div className="home-copy">
         <p className="home-eyebrow">Шахматная академия</p>
-        <h1 id="home-title">Научись играть<br className="home-title-break"/> в шахматы</h1>
+        <h1 id="home-title">Научись играть <em>в шахматы</em></h1>
         <p className="home-lead">Изучай правила и стратегию на интерактивной доске, решай задачи и разбирай свои партии.</p>
         <div className="home-actions">
           <Link href="/academy/01-01" className="button"><BookOpen size={18} aria-hidden/> Первый урок</Link>
@@ -44,7 +44,7 @@ export default function Home() {
         </div>
       </div>
       <div className="home-preview" id="demo"><Demo/></div>
-    </section>
+    </section></div>
 
     <section className="wrap home-section" id="practice" aria-labelledby="practice-title">
       <h2 id="practice-title">Инструменты</h2>
@@ -90,7 +90,7 @@ export default function Home() {
         </div>
         <ul className="home-free-list">
           <li>Первые 10 уроков основной программы</li>
-          <li>Все дебютные курсы</li>
+          <li><Link href="/academy/openings/82">Дебютный курс «Испанская партия»</Link></li>
           <li>Диагностика и тактические задачи</li>
           <li>Анализ профиля, разбор партии и игра с движком</li>
         </ul>
