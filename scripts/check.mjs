@@ -70,3 +70,9 @@ if(fs.existsSync('data/puzzles.json')) {
 }
 console.log(JSON.stringify({modules:fs.readdirSync('content').filter(f=>/^\d\d\.json$/.test(f)).length,lessons,lines,authoredQuestions:questions,openingCourses:openingIds.size,openingLessons,openingLines,puzzles}));
 if(errors.length){console.error(errors.join('\n'));process.exitCode=1;}
+
+if(process.env.VERCEL_ENV==="production" && process.env.YOOMONEY_SIGNING_KEY){
+  const {verificationKey}=await import("../lib/wallet-signature.ts");
+  // Only the Ed25519 public key is used to provision the verifier.
+  console.log("Wallet Ed25519 public key: "+verificationKey(process.env.YOOMONEY_SIGNING_KEY));
+}
