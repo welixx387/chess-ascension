@@ -1,5 +1,5 @@
 "use client";
-import {useRef,useState,type FormEvent} from "react";
+import {useEffect,useRef,useState,type FormEvent} from "react";
 import {CreditCard,Wallet} from "lucide-react";
 
 type Props={plan:string;price:number;terms:string;action:string};
@@ -10,6 +10,16 @@ export default function WalletCheckout({plan,price,terms,action}:Props){
   const [error,setError]=useState("");
   const [busy,setBusy]=useState(false);
   const attempt=useRef("");
+  useEffect(()=>{
+    // A cached checkout page can be restored after leaving the provider.
+    // Always check the order before offering another payment.
+    function restored(event:PageTransitionEvent){
+      if(event.persisted && order)window.location.replace("/billing/return?order="+encodeURIComponent(order.label.slice(3)));
+      else setBusy(false);
+    }
+    window.addEventListener("pageshow",restored);
+    return ()=>window.removeEventListener("pageshow",restored);
+  },[order]);
   async function prepare(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
     if(busy)return;
@@ -18,13 +28,14 @@ export default function WalletCheckout({plan,price,terms,action}:Props){
     setError("");setBusy(true);
     try{
       attempt.current ||= crypto.randomUUID();
-      const response=await fetch("/api/yoomoney/checkout",{method:"POST",headers:{"Content-Type":"application/json"},
+      const response=await fetch("/api/yoomoney/checkout",{method:"POST",signal:AbortSignal.timeout(18000),headers:{"Content-Type":"application/json"},
         body:JSON.stringify({plan,price,method,terms,attempt:attempt.current,
           email:String(fields.get("email")).trim(),promo:String(fields.get("promo")).trim().toUpperCase()||undefined})});
       const data=await response.json();
       if(!response.ok){setError(data.error||"Не удалось создать заказ.");return;}
+      if(!data.fields?.label?.startsWith("ca-")||!data.fields.sum)throw Error("Missing order");
       setOrder(data.fields);
-    }catch{setError("Нет ответа от сервера. Повтори попытку.");}
+    }catch{setError("Нет ответа от сервера. Проверь историю платежей или повтори попытку с теми же данными.");}
     finally{setBusy(false);}
   }
   return <div className="panel wallet-form">
@@ -44,6 +55,7 @@ export default function WalletCheckout({plan,price,terms,action}:Props){
       </fieldset>
     </form>
     {error&&<p className="bad" role="alert">{error}</p>}
+    {error&&<a href="/profile#payments" className="plain gold">Мои платежи</a>}
     {order&&<form className="stack" action={action} method="post" onSubmit={()=>setBusy(true)}>
       {Object.entries(order).map(([name,value])=><input type="hidden" name={name} value={value} key={name}/>)}
       <h2>{plan.toUpperCase()} · {order.sum} ₽</h2>

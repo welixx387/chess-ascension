@@ -19,7 +19,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{order?:
  const title=status==="succeeded"?"Платёж подтверждён":status==="refunded"?"Платёж возвращён":status==="canceled"?"Платёж отменён":status?"Проверяем платёж":"Заказ недоступен";
  return <section className="wrap subpage"><div className="panel gate">
    <span className="kicker">{test?"ТЕСТОВЫЙ МАГАЗИН":"CHESS ASCENSION"}</span><h1>{title}</h1>
-   <p>{!status?"Войди в аккаунт, из которого оформлен заказ.":test?"Тестовая операция не открывает платный доступ.":status==="succeeded"?"Доступ открыт. Ссылка на чек появится в кабинете после выдачи.":status==="pending"?"Ждём подтверждения от ЮMoney. Если деньги списаны, не плати повторно. Проверь историю позже или напиши продавцу.":"Подробности доступны в истории платежей."}</p>
+   <p>{!status?"Войди в аккаунт, из которого оформлен заказ.":test?"Тестовая операция не открывает платный доступ.":status==="succeeded"?"Платёж зачислен. Текущий доступ и ссылку на выданный чек можно проверить в кабинете.":status==="pending"?"Подтверждения от ЮMoney пока нет. Если ты закрыл форму без оплаты, доступ не изменится. Если деньги списаны, не плати повторно. Обнови статус позже или напиши продавцу.":"Подробности доступны в истории платежей."}</p>
    <div className="row"><Link className="button" href="/profile#payments">Мои платежи</Link>
    {status==="pending"&&<a className="button secondary" href={"/billing/return?order="+parsed.data}>Обновить статус</a>}
    <Link href="/legal" className="plain gold">Условия и контакты</Link></div>

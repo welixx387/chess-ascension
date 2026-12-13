@@ -27,6 +27,7 @@ test("wallet orders, roles, replay, renewals, sales, receipts and lifetime prior
     await db.query("update profiles set role='owner' where user_id=$1",[owner]);
     await db.query("update profiles set role='admin' where user_id=$1",[admin]);
     await db.exec(readFileSync("supabase/migrations/20261213212530_wallet_checkout.sql","utf8"));
+    await db.exec(readFileSync("supabase/migrations/20261213223500_wallet_net.sql","utf8"));
     const as=async (id:string)=>{
       await db.exec("reset role;set role authenticated");
       await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);
@@ -36,7 +37,7 @@ test("wallet orders, roles, replay, renewals, sales, receipts and lifetime prior
       (await db.query<{o:{id?:string;amount:number}}>("select start_wallet_payment($1,$2,$3,'buyer@example.org',$4,$5,'2026-12-14',$6) o",
         [buyer,plan,method,cost,attempt,promo])).rows[0].o;
     const settle=async (order:string,op:string,amount=49900,method="AC")=>
-      (await db.query<{s:string}>("select settle_wallet_payment($1,$2,$3,$4,$5,now()) s",[order,op,method,amount,amount-300])).rows[0].s;
+      (await db.query<{s:string}>("select settle_wallet_payment($1,$2,$3,$4,$5,now()) s",[order,op,method,amount,method==="AC"?Math.round(amount*0.97):Math.round(amount/1.01)])).rows[0].s;
     const stats=async ()=>(await db.query<{s:{stats:{sales:number;revenue:number;receipts:number};transactions:{email:string|null}[];review:unknown[]}}>("select wallet_sales(0) s")).rows[0].s;
     const url="https://lknpd.nalog.ru/api/v1/receipt/123456789012/abc/print";
     const receipt=async (id:string,link=url)=>(await db.query<{s:boolean}>("select wallet_receipt($1,$2) s",[id,link])).rows[0].s;
@@ -60,6 +61,9 @@ test("wallet orders, roles, replay, renewals, sales, receipts and lifetime prior
     assert.equal(await settle(first,"1",49900,"PC"),"review");
     assert.equal(await settle(first,"2",1000),"review");
     assert.equal((await db.exec("select * from entitlements"))[0].rows.length,0);
+    assert.equal((await db.query("select settle_wallet_payment($1,'fee','AC',49900,1,now()) s",[first])).rows[0].s,"review");
+    assert.equal((await db.query("select settle_wallet_payment($1,'old','AC',49900,48403,now()-interval '1 hour') s",[first])).rows[0].s,"review");
+    assert.equal((await db.exec("select * from entitlements"))[0].rows.length,0);
     assert.equal(await settle(first,"3"),"paid");
     assert.equal(await settle(first,"3"),"duplicate");
     assert.equal(await settle(first,"4"),"review");
@@ -78,7 +82,7 @@ test("wallet orders, roles, replay, renewals, sales, receipts and lifetime prior
     await as(admin);
     const report=await stats();
     assert.equal(report.stats.sales,3);assert.equal(report.stats.revenue,393810);
-    assert.equal(report.review.length,3);assert.equal(report.transactions[0].email,null);
+    assert.equal(report.review.length,5);assert.equal(report.transactions[0].email,null);
     await assert.rejects(receipt(first),/forbidden/);
     await as(owner);
     assert.equal((await stats()).transactions[0].email,"buyer@example.org");
@@ -87,5 +91,30 @@ test("wallet orders, roles, replay, renewals, sales, receipts and lifetime prior
     assert.equal((await stats()).stats.receipts,2);
     await as(buyer);
     assert.equal((await db.query<{receipt_url:string}>("select receipt_url from public.payments where id=$1",[first])).rows[0].receipt_url,url);
+    await service();
+    const actor=other;
+    const fresh=async()=> (await db.query<{id:string}>(
+      "select start_wallet_payment($1,'pro','AC','test@example.org',49900,gen_random_uuid(),'2026-12-14',null)->>'id' id",[actor])).rows[0].id;
+    const active=async()=> (await db.query(
+      "select plan from entitlements where user_id=$1 and revoked_at is null and (expires_at is null or expires_at>now())",[actor])).rows.length;
+    const abandoned=await fresh();
+    assert.ok(abandoned);
+    assert.equal(await active(),0);
+    await db.query("update payments set status='canceled' where id=$1",[abandoned]);
+    assert.equal(await settle(abandoned,"canceled"),"review");
+    assert.equal(await active(),0);
+    const paid=await fresh();
+    assert.equal(await settle(paid,"pro"),"paid");
+    assert.equal(await active(),1);
+    await db.query("update entitlements set expires_at=now()-interval '1 second' where payment_id=$1",[paid]);
+    assert.equal(await active(),0);
+    assert.equal(await settle(paid,"pro"),"duplicate");
+    assert.equal(await active(),0);
+    assert.equal(await settle(await fresh(),"restart"),"paid");
+    assert.equal(await active(),1);
+    await db.exec("reset role;set role anon");
+    await assert.rejects(start(other),/permission denied/);
+    await assert.rejects(settle(paid,"anon"),/permission denied/);
+    await assert.rejects(db.exec("select * from payment_private.wallet_orders"),/permission denied/);
   } finally {await db.close();}
 });

@@ -72,7 +72,17 @@ console.log(JSON.stringify({modules:fs.readdirSync('content').filter(f=>/^\d\d\.
 if(errors.length){console.error(errors.join('\n'));process.exitCode=1;}
 
 if(process.env.VERCEL_ENV==="production" && process.env.YOOMONEY_SIGNING_KEY){
-  const {verificationKey}=await import("../lib/wallet-signature.ts");
-  // Only the Ed25519 public key is used to provision the verifier.
-  console.log("Wallet Ed25519 public key: "+verificationKey(process.env.YOOMONEY_SIGNING_KEY));
+  const {execFileSync}=await import("node:child_process");
+  execFileSync(process.execPath,["--import","tsx","--test","tests/yoomoney.test.ts","tests/wallet-db.test.ts","tests/wallet-gateway.test.ts"],{stdio:"inherit"});
+  const {callWallet}=await import("../lib/wallet-signature.ts");
+  try{
+    const config={url:process.env.SUPABASE_URL,key:process.env.SUPABASE_PUBLISHABLE_KEY};
+    const check=await callWallet(config,process.env.YOOMONEY_SIGNING_KEY,"probe",{});
+    assert.equal(check.result,"ready");
+    console.log("Wallet signed read-only probe OK");
+  }catch(error){
+    const status=error.message?.match(/unavailable: (\d{3})$/)?.[1];
+    console.warn("Wallet probe unavailable",status||"configuration or network");
+    if(process.env.YOOMONEY_SALES==="live"||process.env.YOOMONEY_NOTIFICATIONS==="live")throw Error("Wallet probe failed");
+  }
 }

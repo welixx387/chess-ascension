@@ -39,3 +39,8 @@ test("checkout only opens on production with approvals, receipt setup and mercha
   assert.equal(orderInput.safeParse({...order,user_id:id}).success,false);
   assert.equal(orderInput.safeParse({...order,terms:""}).success,false);
 });
+
+test("published YooMoney notification vector with the public example key",()=>{
+  const example="amount=98.00&codepro=false&currency=643&datetime=2013-12-26T08%3A28%3A34Z&label=ML23045&notification_type=p2p-incoming&operation_id=441361714955017004&sender=41000000000&sha1_hash=ac13833bd6ba9eff1fa9e4bed76f3d6ebb57f6c0&unaccepted=false&withdraw_amount=100.00&sign=a452af731650e2c5b39abcdc7c28dd27db7b3b654c2230ad2c386e64afb98605";
+  assert.equal(signedNotice(example,"secret123")?.label,"ML23045");
+});
