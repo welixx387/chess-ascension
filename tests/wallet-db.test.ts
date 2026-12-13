@@ -28,6 +28,10 @@ test("wallet orders, roles, replay, renewals, sales, receipts and lifetime prior
     await db.query("update profiles set role='admin' where user_id=$1",[admin]);
     await db.exec(readFileSync("supabase/migrations/20261213212530_wallet_checkout.sql","utf8"));
     await db.exec(readFileSync("supabase/migrations/20261213223500_wallet_net.sql","utf8"));
+    await db.exec(readFileSync("supabase/migrations/20261213224000_wallet_probe.sql","utf8"));
+    await db.exec("set role service_role");
+    assert.equal((await db.query<{kind:string}>("select jsonb_typeof(manual_checkout_info()->\u0027plans\u0027) as kind")).rows[0].kind,"array");
+    await db.exec("reset role");
     const as=async (id:string)=>{
       await db.exec("reset role;set role authenticated");
       await db.query("select set_config('request.jwt.claim.sub',$1,false)",[id]);
@@ -61,8 +65,8 @@ test("wallet orders, roles, replay, renewals, sales, receipts and lifetime prior
     assert.equal(await settle(first,"1",49900,"PC"),"review");
     assert.equal(await settle(first,"2",1000),"review");
     assert.equal((await db.exec("select * from entitlements"))[0].rows.length,0);
-    assert.equal((await db.query("select settle_wallet_payment($1,'fee','AC',49900,1,now()) s",[first])).rows[0].s,"review");
-    assert.equal((await db.query("select settle_wallet_payment($1,'old','AC',49900,48403,now()-interval '1 hour') s",[first])).rows[0].s,"review");
+    assert.equal((await db.query<{s:string}>("select settle_wallet_payment($1,'fee','AC',49900,1,now()) s",[first])).rows[0].s,"review");
+    assert.equal((await db.query<{s:string}>("select settle_wallet_payment($1,'old','AC',49900,48403,now()-interval '1 hour') s",[first])).rows[0].s,"review");
     assert.equal((await db.exec("select * from entitlements"))[0].rows.length,0);
     assert.equal(await settle(first,"3"),"paid");
     assert.equal(await settle(first,"3"),"duplicate");
