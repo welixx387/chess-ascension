@@ -1,0 +1,41 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {createHmac} from "node:crypto";
+import {signedNotice,incomingPayment,transferFields,salesReady,orderInput} from "../lib/yoomoney";
+
+const id="a2898481-193f-4bb3-831f-82786a462752";
+const key="fixture-not-a-credential";
+const fields={operation_id:"441361714955017004",notification_type:"card-incoming",amount:"484.03",withdraw_amount:"499.00",
+  currency:"643",codepro:"false",unaccepted:"false",label:"ca-"+id,datetime:"2026-12-13T23:15:00Z",sender:"",extra:"Я +!*'()~"};
+test("YooMoney signs RFC3986 sorted values including empty and extra fields",()=>{
+  const text="amount=484.03&codepro=false&currency=643&datetime=2026-12-13T23%3A15%3A00Z&extra=%D0%AF%20%2B%21%2A%27%28%29~&label=ca-"+id+
+    "&notification_type=card-incoming&operation_id=441361714955017004&sender=&unaccepted=false&withdraw_amount=499.00";
+  const sign=createHmac("sha256",key).update(text).digest("hex");
+  const raw=new URLSearchParams({...fields,sign}).toString();
+  const valid=signedNotice(raw,key)!;
+  assert.equal(incomingPayment(valid)?.p_gross,49900);
+  assert.equal(incomingPayment(valid)?.p_net,48403);
+  assert.equal(signedNotice(raw,"wrong"),null);
+  for(const s of [raw+"&sign="+sign,raw+"&%61mount=1",raw.replace("499.00","0.01"),raw.replace("ca-","xx-"),raw.replace("sign=","sha1_hash="),raw+"&foo=%ZZ"])
+    assert.equal(signedNotice(s,key),null);
+  for(const patch of [{currency:"840"},{amount:"0"},{withdraw_amount:"-1"},{withdraw_amount:"499.009"},{codepro:"true"},{unaccepted:"true"},
+    {notification_type:"other"},{test_notification:"true"},{datetime:""},{label:"ca-malformed"},{operation_id:""}])
+    assert.equal(incomingPayment({...fields,...patch} as Record<string,string>),null);
+  assert.equal(incomingPayment({...fields,notification_type:"p2p-incoming"})?.p_method,"PC");
+});
+test("checkout only opens on production with approvals, receipt setup and merchant details",()=>{
+  const env={VERCEL_ENV:"production",YOOMONEY_SALES:"live",YOOMONEY_LEGAL:"npd-approved",YOOMONEY_RECEIPTS:"my-tax",
+    SELLER_NAME:"Test",SELLER_INN:"123456789012",SELLER_EMAIL:"test@example.org",APP_ORIGIN:"https://chess-ascension-two.vercel.app",
+    YOOMONEY_WALLET:"410012345678901",YOOMONEY_NOTIFICATION_SECRET:key};
+  assert.ok(salesReady(env));
+  for (const k of Object.keys(env))assert.equal(salesReady({...env,[k]:""}),false);
+  assert.equal(salesReady({...env,VERCEL_ENV:"preview"}),false);
+  const post=transferFields(id,"AC",49900,env.YOOMONEY_WALLET,env.APP_ORIGIN);
+  assert.equal(post.sum,"499.00");assert.equal(post.label,fields.label);
+  assert.equal(post["quickpay-form"],"button");
+  assert.ok(!JSON.stringify(post).includes(key));
+  const order={plan:"pro",method:"PC",price:49900,email:"buyer@example.org",attempt:id,terms:"2026-12-14"};
+  assert.ok(orderInput.safeParse(order).success);
+  assert.equal(orderInput.safeParse({...order,user_id:id}).success,false);
+  assert.equal(orderInput.safeParse({...order,terms:""}).success,false);
+});

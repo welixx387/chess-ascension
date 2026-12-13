@@ -37,6 +37,8 @@ export async function session() {
   const owner=profile?.role==="owner";
   const lifetime = owner || access?.some(row=>row.plan==="lifetime");
   const plan = lifetime ? "lifetime" : access?.some(row=>row.plan==="pro") ? "pro" : "free";
-  return {db,user,plan,owner,admin:isSiteAdministrator(profile?.role)};
+  const proUntil = plan==="pro" ? access?.filter(row=>row.plan==="pro"&&row.expires_at)
+    .map(row=>String(row.expires_at)).sort((a,b)=>Date.parse(b)-Date.parse(a))[0] ?? null : null;
+  return {db,user,plan,owner,proUntil,admin:isSiteAdministrator(profile?.role)};
 }
 export type UserSession=Awaited<ReturnType<typeof session>>;

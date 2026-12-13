@@ -2,17 +2,26 @@ import Link from "next/link";
 import {session} from "@/lib/supabase";
 import {checkoutReady,verifyPayment} from "@/lib/payments";
 import {z} from "zod";
+export const dynamic="force-dynamic";
 export const metadata={title:"Статус платежа"};
 export default async function Page({searchParams}:{searchParams:Promise<{order?:string}>}){
  const parsed=z.uuid().safeParse((await searchParams).order);
  const a=await session();
- let status="";
+ let status="",test=false;
  if(parsed.success&&a){
-  const p=await a.db.from("payments").select("provider_id,status").eq("id",parsed.data).eq("user_id",a.user.id).maybeSingle();
+  const p=await a.db.from("payments").select("provider_id,status,provider_test").eq("id",parsed.data).eq("user_id",a.user.id).maybeSingle();
+  test=p.data?.provider_test===true;
   status=p.data?.status||"";
-  if(status==="pending"&&p.data?.provider_id&&checkoutReady()){
+  if(test&&status==="pending"&&p.data?.provider_id&&checkoutReady()){
    try{await verifyPayment(p.data.provider_id);const latest=await a.db.from("payments").select("status").eq("id",parsed.data).maybeSingle();status=latest.data?.status||status;}catch{/* The webhook will retry verification. */}
   }
  }
- return <section className="wrap subpage"><div className="panel gate"><span className="kicker">ТЕСТОВЫЙ МАГАЗИН</span><h1>{status==="succeeded"?"Платёж подтверждён":status==="canceled"?"Платёж отменён":status?"Проверяем платёж":"Заказ недоступен"}</h1><p>{status==="succeeded"?"ЮKassa подтвердила тестовую операцию. Доступ реального покупателя не изменился.":"Статус обновляется после подтверждения ЮKassa."}</p><div className="row"><Link className="button secondary" href="/profile">В кабинет</Link>{status==="pending"&&<Link className="button secondary" href={"/billing/return?order="+parsed.data}>Проверить ещё раз</Link>}</div></div></section>;
+ const title=status==="succeeded"?"Платёж подтверждён":status==="refunded"?"Платёж возвращён":status==="canceled"?"Платёж отменён":status?"Проверяем платёж":"Заказ недоступен";
+ return <section className="wrap subpage"><div className="panel gate">
+   <span className="kicker">{test?"ТЕСТОВЫЙ МАГАЗИН":"CHESS ASCENSION"}</span><h1>{title}</h1>
+   <p>{!status?"Войди в аккаунт, из которого оформлен заказ.":test?"Тестовая операция не открывает платный доступ.":status==="succeeded"?"Доступ открыт. Ссылка на чек появится в кабинете после выдачи.":status==="pending"?"Ждём подтверждения от ЮMoney. Если деньги списаны, не плати повторно. Проверь историю позже или напиши продавцу.":"Подробности доступны в истории платежей."}</p>
+   <div className="row"><Link className="button" href="/profile#payments">Мои платежи</Link>
+   {status==="pending"&&<a className="button secondary" href={"/billing/return?order="+parsed.data}>Обновить статус</a>}
+   <Link href="/legal" className="plain gold">Условия и контакты</Link></div>
+ </div></section>;
 }

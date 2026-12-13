@@ -12,6 +12,7 @@ import "./board.css";
 import "./account.css";
 import "@fontsource-variable/playfair-display/wght-italic.css";
 import "./noir.css";
+import "./wallet.css";
 import Motion from "@/components/Motion";
 
 export const metadata: Metadata = {

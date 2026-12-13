@@ -1,3 +1,4 @@
+import {PaymentHistory, billingPage, dateTime} from "@/components/Billing";
 import { activityWeek, duration, recommendations, trainingLink } from "@/lib/training";
 import AccountChessAnalysis from "@/components/analysis/AccountChessAnalysis";
 import { isPlatform } from "@/lib/platforms";
@@ -42,10 +43,11 @@ function LessonHistory({ rows, titles }: { rows: LessonProgress[]; titles: Map<s
   })}</ul>;
 }
 
-export default async function Page() {
+export default async function Page({searchParams}:{searchParams:Promise<{payments?:string}>}) {
   const account = await session();
   if (!account) redirect("/auth");
 
+  const page=billingPage((await searchParams).payments);
   const user = account.user;
   const [progress, attempts, skills, diagnostics, link, player] = await Promise.all([
     account.db.from("lesson_progress").select("lesson_id,best_score,updated_at,completed_at").eq("user_id", user.id).order("updated_at", { ascending: false }).limit(500),
@@ -103,9 +105,9 @@ export default async function Page() {
       <div className="account-actions">
         {account.owner
           ? <div className="account-plan"><span>Роль</span><strong>Владелец</strong></div>
-          : <Link className="account-plan" href="/pricing"><span>Тариф</span><strong>{plans[account.plan] ?? plans.free}</strong></Link>}
+          : <Link className="account-plan" href="/pricing"><span>Тариф</span><strong>{plans[account.plan] ?? plans.free}{account.proUntil && " до "+dateTime(account.proUntil)+" МСК"}</strong></Link>}
         {account.admin && <Link className="button secondary small" href="/admin">Управление</Link>}
-        <Link className="button secondary small" href="/billing/manual">Мои оплаты</Link>
+        <Link className="button secondary small" href="#payments">Мои оплаты</Link>
         {account.owner && <a className="button secondary small" href="https://chess-ascension-payments.vercel.app">Проверить переводы</a>}
         <SignOut/>
       </div>
@@ -192,6 +194,8 @@ export default async function Page() {
           </li>)}</ol>
       </div>}
     </section>
+
+    <PaymentHistory account={account} page={page}/>
 
     {link.error ? <p id="chess-profile" role="alert">Не удалось загрузить привязку. Обнови страницу.</p>
       : <AccountChessAnalysis key={user.id} pinned={pinned}/>}
