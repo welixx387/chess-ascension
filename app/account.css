@@ -243,3 +243,39 @@ a.account-plan:hover { border-color: #e7e7e788; }
 .pinned-actions p {font-size:.85rem}
 .account-chess .profile-search-intro {grid-column:1/-1}
 .account-chess [hidden] {display:none}
+
+.account-page { grid-template-columns: minmax(0,1fr); }
+.account-page :is(h2[id], .account-tactics, .account-history) { scroll-margin-top: 114px; }
+.account-identity > div { min-width: 0; }
+.account-xp { white-space: nowrap; color: var(--account-gold); }
+.account-jumps, .account-jumps a, .account-repeat div { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.account-jumps { gap:4px 20px; margin-block:-8px; border-bottom:1px solid var(--account-border); padding-bottom:7px; }
+.account-jumps a { min-height:40px; font-size:.86rem; color:#ccc; font-weight:550; }
+.account-jumps a:last-child { margin-left:auto; color:white; }
+.account-jumps a:hover { color:white; text-decoration:underline; text-underline-offset:5px; }
+.account-focus h3 { font:720 1.16rem/1.2 var(--sans); margin:0 0 5px; letter-spacing:-.02em; }
+.account-repeat div { margin-top:5px; }
+.account-repeat a { display:inline-flex; align-items:center; padding:6px 10px; min-height:35px; border-radius:8px; border:1px solid #0003; font-weight:600; }
+.account-repeat a:hover { background:#fff8; }
+.account-next .account-workout-link { min-height:42px; border-radius:9px; background:#191919; color:white; padding:9px 16px; }
+.account-activity { display:grid; grid-template-columns: .85fr 1.15fr; align-items:center; gap:18px; margin-top:9px; }
+.account-activity h3 { font:700 1.18rem/1.25 var(--sans); letter-spacing:-.025em; }
+.account-activity p { font-size:.83rem; margin-top:5px; color:var(--account-muted); }
+.account-activity ol { list-style:none; display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px; padding:0; margin:0; }
+.account-activity li { display:grid; justify-items:center; gap:5px; color:#bbb; font-size:.78rem; font-variant-numeric:tabular-nums; }
+.account-activity li:last-child time, .account-activity b { color:white; font-weight:700; }
+.account-activity li > div { height:54px; width:min(72%,36px); border-radius:5px; overflow:hidden; background:#ffffff0d; display:flex; flex-direction:column; justify-content:end; }
+.account-activity i, .account-legend span::before { background:#858585; }
+.account-activity i:last-child, .account-legend span:first-child::before { background:#f7f7f7; }
+.account-activity .account-legend { margin-top:12px; display:flex; flex-wrap:wrap; gap:4px 12px; font-size:.75rem; }
+.account-legend span::before { content:""; display:inline-block; width:8px; height:8px; border-radius:2px; margin-right:6px; }
+.sr-week { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; white-space:nowrap; }
+@media(max-width:680px) {
+  .account-activity { grid-template-columns:minmax(0,1fr); }
+  .account-jumps { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 6px; }
+  .account-jumps a:last-child { margin-left:0; }
+  .account-jumps a { font-size:.8rem; }
+  .account-chess { margin-block:8px; }
+  .account-actions { gap:6px; }
+  .account-actions .button { padding-inline:10px; }
+}

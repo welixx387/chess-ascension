@@ -8,16 +8,17 @@ import { z } from "zod";
 export const dynamic="force-dynamic";
 export async function GET(req:Request) {
   const q=new URL(req.url).searchParams;
-  const tag=(q.get("tag")||"").slice(0,50);
-  const raw=Number(q.get("rating")||1200);
+  const daily=q.get("daily")==="1";
+  const tag=daily?"":(q.get("tag")||"").slice(0,50);
+  const raw=daily?1200:Number(q.get("rating")||1200);
   const rating=Number.isFinite(raw)?Math.max(650,Math.min(2900,raw)):1200;
-  const excluded=new Set((q.get("exclude")||"").slice(0,500).split(","));
+  const excluded=new Set(daily?[]:(q.get("exclude")||"").slice(0,500).split(","));
   const puzzles=getPuzzles().filter(p=>(!tag||p.tags.includes(tag))&&!excluded.has(p.id));
   const nearest=puzzles.filter(p=>Math.abs(p.rating-rating)<=220);
   const eligible=nearest.length?nearest:puzzles.sort((a,b)=>Math.abs(a.rating-rating)-Math.abs(b.rating-rating)).slice(0,30);
   if(!eligible.length) return json({error:"Задач для этого фильтра пока нет."},404);
   const day=new Date().toLocaleDateString("en-CA",{timeZone:"Europe/Moscow"});
-  const p=eligible[q.get("daily")==="1"?createHash("sha256").update(day).digest().readUInt32LE(0)%eligible.length:randomInt(eligible.length)];
+  const p=eligible[daily?createHash("sha256").update(day).digest().readUInt32LE(0)%eligible.length:randomInt(eligible.length)];
   const account=await session();
   if(account && learnerWritesReady()) {
     const {data,error}=await learnerWrite("claim_puzzle",account.user.id,{puzzle:p.id,day_limit:account.plan==="free"&&!account.admin?10:1000});

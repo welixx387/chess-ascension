@@ -21,6 +21,10 @@ export default function ProfileAnalysis({ pinned, onReview, initialPlatform = "c
   const [profile, setProfile] = useState<PlatformProfile>();
   const [mode, setMode] = useState<"all" | Control>("all");
   const [chartMode, setChartMode] = useState<Control>("rapid");
+  const [side, setSide] = useState("");
+  const [outcome, setOutcome] = useState("");
+  const [term, setTerm] = useState("");
+  const [confirmDetach, setConfirmDetach] = useState(false);
   const [visible, setVisible] = useState(8);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -30,6 +34,24 @@ export default function ProfileAnalysis({ pinned, onReview, initialPlatform = "c
   const ratings = profile?.ratings.filter(item => item.control !== "daily") ?? [];
   const available = CONTROLS.filter(control => profile?.games.some(g => g.control === control));
   const gameData = useMemo(() => profile?.games.filter(g => mode === "all" || g.control === mode) ?? [], [profile, mode]);
+  const matches = useMemo(() => {
+    const query = term.trim().toLowerCase();
+    return gameData.filter(game => (!side || side === game.userSide) && (!outcome || outcome === game.outcome)
+      && (!query || [opponentOf(game), game.opening, game.eco].some(value => value?.toLowerCase().includes(query))));
+  }, [gameData, side, outcome, term]);
+  function resetList() {
+    setTerm(""); setSide(""); setOutcome(""); setVisible(8);
+  }
+  function exportGames() {
+    if (!matches.length || !profile) return;
+    const blob = new Blob([matches.map(game => game.pgn.trim()).join("\n\n") + "\n"], { type: "application/x-chess-pgn" });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = profile.username + "-" + mode + ".pgn";
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }
   const summary = useMemo(() => recentSummary(gameData), [gameData]);
   const chartControl = mode === "all" ? chartMode : mode;
   const graph = useMemo(() => ratingSeries(gameData, chartControl), [gameData, chartControl]);
@@ -53,7 +75,7 @@ export default function ProfileAnalysis({ pinned, onReview, initialPlatform = "c
         setSaved({platform:result.platform,username:result.username});
         setEditing(false); setUser(result.username);
       }
-      setProfile(result); setMode("all"); setVisible(8);
+      setProfile(result); setMode("all"); resetList(); setConfirmDetach(false);
       const chartControl = CONTROLS.find(control => result.games.filter(g => g.control === control && g.rated && g.rating !== null).length > 1);
       setChartMode(chartControl || result.ratings[0]?.control || "rapid");
     } catch (e) {
@@ -78,7 +100,7 @@ export default function ProfileAnalysis({ pinned, onReview, initialPlatform = "c
     try {
       const response = await fetch("/api/profile/chess",{method:"DELETE"});
       if(!response.ok) throw Error();
-      setSaved(null);setProfile(undefined);setUser("");setEditing(true);
+      setConfirmDetach(false);setSaved(null);setProfile(undefined);setUser("");setEditing(true);
     } catch {setError("Не удалось открепить профиль. Повтори попытку.");}
     finally {setBusy(false);}
   }
@@ -86,9 +108,15 @@ export default function ProfileAnalysis({ pinned, onReview, initialPlatform = "c
   return <section className="profile-studio" aria-label="Анализ профиля">
     {saved && !editing && <div className="pinned-actions studio-pane">
       <div><p>Закреплённый профиль · {PROVIDER[saved.platform]}</p><strong>{saved.username}</strong></div>
+      {confirmDetach ? <>
+        <span role="status">Убрать профиль из кабинета?</span>
+        <button disabled={busy} className="button small secondary" onClick={()=>setConfirmDetach(false)}>Отмена</button>
+        <button disabled={busy} className="button small" onClick={detach}>Да, открепить</button>
+      </> : <>
       <button disabled={busy} className="button small" onClick={()=>load(saved)}>Обновить</button>
       <button disabled={busy} className="button secondary small" onClick={()=>{setPlatform(saved.platform);setUser(saved.username);setEditing(true);setError("");}}>Изменить</button>
-      <button disabled={busy} className="plain" onClick={detach}>Открепить</button>
+      <button disabled={busy} className="plain" onClick={()=>setConfirmDetach(true)}>Открепить</button>
+      </>}
     </div>}
     {editing && <form className="profile-search studio-pane" onSubmit={search}>
       <div className="profile-search-intro">
@@ -142,7 +170,7 @@ export default function ProfileAnalysis({ pinned, onReview, initialPlatform = "c
       <div className="sample-header">
         <div><h2>Последние партии</h2>{gameData.length > 0 && <p>{gameData.length} в выборке · {dateLabel(gameData.at(-1)!.date)} — {dateLabel(gameData[0].date)}</p>}</div>
         {available.length > 0 && <label className="field sample-filter"><span><ListFilter size={15}/> Контроль времени</span>
-          <select aria-label="Контроль времени" value={mode} onChange={event => { setMode(event.target.value as "all" | Control); setVisible(8); }}>
+          <select aria-label="Контроль времени" value={mode} onChange={event => { setMode(event.target.value as "all" | Control); resetList(); }}>
             <option value="all">Все контроли</option>
             {available.map(control => <option value={control} key={control}>{CONTROL[control]}</option>)}
           </select>
@@ -206,8 +234,24 @@ export default function ProfileAnalysis({ pinned, onReview, initialPlatform = "c
         </div>
 
         <section className="studio-pane games-panel" aria-label="Список партий">
-          <div className="games-table-head"><span>Соперник и дебют</span><span>Результат</span><span>Дата</span><span/></div>
-          {gameData.slice(0, visible).map(game => <article className="game-row" key={game.id}>
+          <div className="games-toolbar">
+            <h3>Партии для разбора</h3>
+            <span role="status">Найдено {matches.length} из {gameData.length}</span>
+            <button type="button" disabled={!matches.length} onClick={exportGames} className="button small secondary">Скачать PGN ({matches.length})</button>
+          </div>
+          <div className="games-controls">
+            <input type="search" aria-label="Соперник, дебют или код ECO" placeholder="Соперник, дебют или код ECO" value={term} maxLength={100} onChange={event=>{setTerm(event.target.value); setVisible(8);}}/>
+            <select aria-label="Цвет фигур" value={side} onChange={event=>{setSide(event.target.value); setVisible(8);}}>
+              <option value="">Оба цвета</option><option value="white">Белыми</option><option value="black">Чёрными</option>
+            </select>
+            <select aria-label="Результат партии" value={outcome} onChange={event=>{setOutcome(event.target.value); setVisible(8);}}>
+              <option value="">Все результаты</option><option value="win">Победы</option><option value="draw">Ничьи</option><option value="loss">Поражения</option>
+            </select>
+            <button type="button" className="plain gold" disabled={!term && !side && !outcome} onClick={resetList}>Сбросить</button>
+          </div>
+          {!matches.length ? <p className="studio-message">Таких партий нет. Измени запрос или сбрось фильтры.</p> :
+          <div className="games-table-head"><span>Соперник и дебют</span><span>Результат</span><span>Дата</span><span/></div>}
+          {matches.slice(0, visible).map(game => <article className="game-row" key={game.id}>
             <div className="opponent-cell"><i className={"side-token " + game.userSide} title={game.userSide === "white" ? "Играл белыми" : "Играл чёрными"}/><div>
               <strong>{opponentOf(game)}</strong><small>{game.opening || "Дебют не указан"} · {CONTROL[game.control]}</small>
             </div></div>
@@ -215,7 +259,7 @@ export default function ProfileAnalysis({ pinned, onReview, initialPlatform = "c
             <time dateTime={new Date(game.date).toISOString()}>{dateLabel(game.date)}</time>
             <button type="button" className="button secondary small" onClick={() => onReview(game)}>Разобрать</button>
           </article>)}
-          {gameData.length > visible && <button className="button secondary small games-more" onClick={() => setVisible(visible + 8)}>Показать ещё</button>}
+          {matches.length > visible && <button className="button secondary small games-more" onClick={() => setVisible(visible + 8)}>Показать ещё</button>}
         </section>
       </>}
     </div>}
