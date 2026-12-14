@@ -51,10 +51,18 @@ function PaymentRow({item:p,admin=false,owner=false}:{item:Payment;admin?:boolea
   </li>;
 }
 
-export async function PaymentHistory({account,page}:{account:Account;page:number}){
-  const {data,error,count}=await account.db.from("payments")
+export function loadPaymentHistory(account:Account,page:number){
+  return account.db.from("payments")
     .select("id,plan,status,amount_minor,wallet_method,provider_test,created_at,paid_at,receipt_url,receipt_sent_at",{count:"exact"})
     .eq("user_id",account.user.id).order("created_at",{ascending:false}).order("id").range((page-1)*5,page*5-1);
+}
+
+export function PaymentHistory({account,page,history}:{
+  account: Account;
+  page: number;
+  history: Awaited<ReturnType<typeof loadPaymentHistory>>;
+}){
+  const {data,error,count}=history;
   return <section id="payments" className="account-card wallet-section" aria-labelledby="payments-title">
     <div className="wallet-heading">
       <div className="account-card-heading"><span className="account-section-icon"><CreditCard size={20}/></span><h2 id="payments-title">Мои платежи</h2></div>

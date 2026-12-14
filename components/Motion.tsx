@@ -7,7 +7,7 @@ export default function Motion() {
   const path = usePathname();
   useEffect(() => {
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
-    if (!window.IntersectionObserver) return;
+    if (motion.matches || !window.IntersectionObserver) return;
     const seen = new WeakSet<Element>();
     const observer = new IntersectionObserver(entries => {
       let index = 0;
@@ -15,8 +15,8 @@ export default function Motion() {
         if (!entry.isIntersecting) continue;
         observer.unobserve(entry.target);
         if (!motion.matches && entry.boundingClientRect.bottom > 0)
-          entry.target.animate([{ opacity:.22, translate:"0 15px" },{opacity:1,translate:"0 0"}],
-            {duration:470,delay:Math.min(index++,5)*48,easing:"cubic-bezier(.18,.8,.24,1)",fill:"backwards"});
+          entry.target.animate([{ opacity:.72, translate:"0 6px" },{opacity:1,translate:"0 0"}],
+            {duration:180,delay:Math.min(index++,3)*16,easing:"cubic-bezier(.18,.8,.24,1)",fill:"backwards"});
       }
     }, { rootMargin:"0px 0px 32px" });
     function watch(el:Element) {
@@ -32,16 +32,21 @@ export default function Motion() {
       }
     });
     changes.observe(document.getElementById("main")!, {childList:true,subtree:true});
+    let frame = 0;
     const track = (e: PointerEvent) => {
       if (motion.matches || e.pointerType !== "mouse" || !(e.target instanceof Element)) return;
       const card = e.target.closest<HTMLElement>(".home-tools a,.opening-card,.account-card,.home-opening-link,.price,.course-step");
       if (!card) return;
-      const bounds = card.getBoundingClientRect();
-      card.style.setProperty("--mx", e.clientX-bounds.left+"px");
-      card.style.setProperty("--my", e.clientY-bounds.top+"px");
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (!card.isConnected) return;
+        const bounds = card.getBoundingClientRect();
+        card.style.setProperty("--mx", e.clientX-bounds.left+"px");
+        card.style.setProperty("--my", e.clientY-bounds.top+"px");
+      });
     };
     document.addEventListener("pointermove",track,{passive:true});
-    return () => { observer.disconnect(); changes.disconnect(); document.removeEventListener("pointermove",track); };
+    return () => { cancelAnimationFrame(frame); observer.disconnect(); changes.disconnect(); document.removeEventListener("pointermove",track); };
   }, [path]);
   return null;
 }

@@ -1,10 +1,26 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { ChevronRight, Lightbulb, RotateCcw, Target, Timer, Flame, Repeat2 } from "lucide-react";
-import { Board } from "./Board";
-import { difficulties, type trainingOptions } from "@/lib/training";
+import { useSearchParams } from "next/navigation";
+import dynamic from "next/dynamic";
+import { difficulties, trainingOptions } from "@/lib/training";
 import { THEMES } from "@/lib/levels";
 import { fromFen, playUci, side } from "@/lib/chess";
+const loadBoard = () => import("./Board").then(module => module.Board);
+const Board = dynamic(loadBoard, {
+  loading: () => <div role="status" className="board-placeholder">Открываем доску…</div>,
+});
+
+export function TrainingFromUrl() {
+  const query = useSearchParams();
+  const single = (key:string) => {
+    const values = query.getAll(key);
+    return values.length === 1 ? values[0] : undefined;
+  };
+  const initial = trainingOptions({rating: single("rating"), tag: single("tag"), daily: single("daily")});
+  return <Arena key={JSON.stringify(initial)} initial={initial}/>;
+}
+
 type Puzzle={id:string;fen:string;moves:string[];rating:number;tags:string[];url:string};
 const MODES=[
   {id:"practice",title:"По мотивам",icon:Target},
@@ -76,6 +92,7 @@ export default function Arena({initial}:{initial:ReturnType<typeof trainingOptio
   }
   function start(){
     deadline.current=0;
+    void loadBoard().catch(() => undefined);
     void load(daily?"":tag,daily?1200:rating,daily,true);
   }
   async function save(list:string[],hint:boolean,solved:boolean) {

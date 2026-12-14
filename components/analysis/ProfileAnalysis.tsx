@@ -2,11 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Activity, BookOpen, ChartNoAxesCombined, CircleUserRound, Clock3, Crosshair, ExternalLink, ListFilter, Search } from "lucide-react";
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import dynamic from "next/dynamic";
 import {
   CONTROL, CONTROLS, dateLabel, opponentOf, OUTCOME, profileInput, PROVIDER, ratingSeries, recentSummary,
   type Control, type Platform, type PlatformProfile, type PublicGame,
 } from "@/lib/platforms";
+
+const RatingChart = dynamic(() => import("./RatingChart"), {
+  loading: () => <div role="status" style={{height:176}}>Строим график…</div>,
+});
 
 type LinkData = Pick<PlatformProfile,"platform"|"username">;
 type Props = { pinned?: LinkData | null; onReview: (game: PublicGame) => void; initialPlatform?: Platform; initialUser?: string };
@@ -204,15 +208,7 @@ export default function ProfileAnalysis({ pinned, onReview, initialPlatform = "c
                 {Array.from(new Set([chartControl, ...available])).map(control => <option key={control} value={control}>{CONTROL[control]}</option>)}
               </select>}
             </div>
-            {graph.length > 1 ? <ResponsiveContainer width="100%" height={176} initialDimension={{width:460,height:176}}>
-              <LineChart data={graph} margin={{top:10,right:10,bottom:0,left:0}}>
-                <CartesianGrid vertical={false} stroke="#363636"/>
-                <XAxis dataKey="index" tick={{fill:"#a6a6a6"}} tickFormatter={p => graph[Number(p)]?.date ?? ""} minTickGap={30}/>
-                <YAxis width={47} domain={["dataMin - 10", "dataMax + 10"]} tick={{fill:"#a6a6a6"}}/>
-                <Tooltip labelFormatter={p => graph[Number(p)]?.date ?? ""} formatter={v => [typeof v === "number" ? number.format(v) : "—","Рейтинг"]} contentStyle={{background:"#242424",border:"1px solid #626262"}}/>
-                <Line type="linear" dataKey="rating" stroke="#f0f0f0" strokeWidth={2} dot={graph.length < 10} activeDot={{r:5}} isAnimationActive={false}/>
-              </LineChart>
-            </ResponsiveContainer> : <div className="chart-empty"><Activity size={21}/><p>Для графика нужно хотя бы две рейтинговые партии этого контроля.</p></div>}
+            {graph.length > 1 ? <RatingChart graph={graph}/> : <div className="chart-empty"><Activity size={21}/><p>Для графика нужно хотя бы две рейтинговые партии этого контроля.</p></div>}
           </div>
         </div>
 

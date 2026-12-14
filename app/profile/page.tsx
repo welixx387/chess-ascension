@@ -1,4 +1,4 @@
-import {PaymentHistory, billingPage, dateTime} from "@/components/Billing";
+import {PaymentHistory, loadPaymentHistory, billingPage, dateTime} from "@/components/Billing";
 import { activityWeek, duration, recommendations, trainingLink } from "@/lib/training";
 import AccountChessAnalysis from "@/components/analysis/AccountChessAnalysis";
 import { isPlatform } from "@/lib/platforms";
@@ -49,13 +49,14 @@ export default async function Page({searchParams}:{searchParams:Promise<{payment
 
   const page=billingPage((await searchParams).payments);
   const user = account.user;
-  const [progress, attempts, skills, diagnostics, link, player] = await Promise.all([
+  const [progress, attempts, skills, diagnostics, link, player, history] = await Promise.all([
     account.db.from("lesson_progress").select("lesson_id,best_score,updated_at,completed_at").eq("user_id", user.id).order("updated_at", { ascending: false }).limit(500),
     account.db.from("puzzle_attempts").select("solved,seconds,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(300),
     account.db.from("skill_profiles").select("motif,successes,attempts,due_at").eq("user_id", user.id),
     account.db.from("diagnostics").select("result").eq("user_id", user.id).order("created_at", { ascending: false }).limit(1),
     account.db.from("chess_profile_links").select("platform,username").eq("user_id",user.id).maybeSingle(),
     account.db.from("profiles").select("puzzle_rating").eq("user_id",user.id).maybeSingle(),
+    loadPaymentHistory(account,page),
   ]);
   const pinned=link.data && isPlatform(link.data.platform) ? {platform:link.data.platform,username:String(link.data.username)} : null;
 
@@ -195,7 +196,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{payment
       </div>}
     </section>
 
-    <PaymentHistory account={account} page={page}/>
+    <PaymentHistory account={account} page={page} history={history}/>
 
     {link.error ? <p id="chess-profile" role="alert">Не удалось загрузить привязку. Обнови страницу.</p>
       : <AccountChessAnalysis key={user.id} pinned={pinned}/>}

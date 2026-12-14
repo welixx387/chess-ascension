@@ -67,7 +67,7 @@ export default function Home() {
       </ul>
       <ol className="home-levels" aria-label="Уровни курса">
         {LEVELS.map(([name, range], index) => <li key={name}>
-          <Link href={"/academy?level=" + index}>
+          <Link prefetch={false} href={"/academy?level=" + index}>
             <span className="home-level-dot" aria-hidden>{index+1}</span>
             <span className="home-level-name">{name}</span>
             <span className="home-level-range">{range}</span>

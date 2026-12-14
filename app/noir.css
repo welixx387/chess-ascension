@@ -37,15 +37,15 @@ body .academy-home {background:#090909;--home-action:white;--home-ink:#fff;--hom
 .hero-stage::before {background:url(/hero.jpg) center center/cover no-repeat;filter:grayscale(1) contrast(1.12);width:max(86%,1100px);left:50%;translate:-69% 0;animation:camera 18s ease-in-out infinite alternate;transform-origin:74% 52%}
 .hero-stage::after {background:linear-gradient(90deg,#080808f5 0%,#080808b8 29%,#0808081f 52%,#080808ad 70%,#080808 81%),linear-gradient(0deg,#090909,transparent 25%,transparent 88%,#08080877)}
 body .home-intro {padding-block:clamp(40px,4.2vw,68px);gap:2.4vw;grid-template-columns:1.38fr 1fr}
-body .home-preview {width:min(100%,426px);margin-inline:auto 0;animation:deal .86s var(--ease) both}
+body .home-preview {width:min(100%,426px);margin-inline:auto 0;animation:deal .38s var(--ease) both}
 body .home-copy .home-eyebrow {display:flex;align-items:center;gap:12px;font-size:.72rem;letter-spacing:.18em;text-transform:uppercase;color:#dedede;margin-bottom:22px}
 .home-eyebrow:before {content:"";width:34px;height:1px;background:#fff;box-shadow:0 0 10px #fffa}
 body .home-copy h1 {font-size:clamp(3rem,5.35vw,5.32rem);font-weight:660;line-height:1.04;letter-spacing:-.066em;text-wrap:initial}
 .home-copy h1 em {display:block;font:italic 520 1.1em/1.12 var(--serif);letter-spacing:-.05em;padding:0 .1em .09em 0;background:linear-gradient(110deg,#eee 5%,#999 37%,#fff 54%,#b7b7b7 75%);background-size:185% 100%;background-clip:text;color:transparent;animation:polish 8s ease-in-out infinite alternate}
 body .home-copy .home-lead {color:#ccc;max-width:41ch;line-height:1.55}
 body .home-actions .button {min-height:50px;padding-inline:21px;border-radius:13px}
-.home-copy>* {animation:rise .72s var(--ease) both}
-.home-copy h1 {animation-delay:.06s}.home-copy .home-lead {animation-delay:.13s}.home-copy .home-actions {animation-delay:.2s}
+.home-copy>* {animation:rise .32s var(--ease) both}
+.home-copy h1 {animation-delay:.06s}.home-copy .home-lead {animation-delay:.08s}.home-copy .home-actions {animation-delay:.1s}
 body .home-preview .hero-challenge {background:linear-gradient(135deg,#ffffff20,transparent 52%,#ffffff08),#14141499;backdrop-filter:blur(24px);border:1px solid #ffffff3d;border-radius:24px;box-shadow:inset 0 1px #ffffff23,0 22px 56px #0007,0 0 0 5px #ffffff04;color:white;color-scheme:dark}
 body .home-preview .challenge-head h2, body .home-preview .challenge-controls p.challenge-success {color:#fff}
 body .home-preview .challenge-head p,body .home-preview .challenge-controls p {color:#ccc}
@@ -71,7 +71,7 @@ body :is(.home-tools a,.opening-card,.account-card,.home-opening-link,.price,.co
  body :is(.home-tools a,.opening-card,.account-card,.home-opening-link,.price,.course-step):hover {transform:translateY(-3px);border-color:#ffffff54;box-shadow:0 16px 38px #0004,inset 0 1px 0 #fff2}
  :is(.home-tools a,.opening-card,.account-card,.home-opening-link,.price,.course-step):hover::before {opacity:1}
 }
-details[open]>:not(summary),.lesson-layout:not([hidden]),.result-card,.review-studio,.profile-results,.studio-message,.promotion,.exam-board,.challenge-controls p,.account-meters progress,.tabs+.panel {animation:rise .4s var(--ease)}
+details[open]>:not(summary),.lesson-layout:not([hidden]),.result-card,.review-studio,.profile-results,.studio-message,.promotion,.exam-board,.challenge-controls p,.account-meters progress,.tabs+.panel {animation:rise .18s var(--ease)}
 .home-level-dot {transition:transform .3s var(--ease),background-color .3s}
 .home-levels a:hover .home-level-dot {transform:scale(1.12)}
 @keyframes camera {to {transform:scale(1.06) translateY(-.5%)}}
@@ -95,11 +95,11 @@ details[open]>:not(summary),.lesson-layout:not([hidden]),.result-card,.review-st
  body .main-nav a {padding-inline:8px}
  body .home-actions .button{min-height:46px}
 }
-.exam-options,.line-choices button[aria-pressed=true],.variation-book .board-frame,.review-workspace,.analysis-page .workspace-heading {animation:rise .42s var(--ease)}
+.exam-options,.line-choices button[aria-pressed=true],.variation-book .board-frame,.review-workspace,.analysis-page .workspace-heading {animation:rise .18s var(--ease)}
 @media(min-width:761px){.account-chess .profile-search{grid-template-columns:max-content minmax(0,1fr) max-content}}
 @media(min-width:1120px){body .home-tools{grid-template-columns:repeat(4,minmax(0,1fr))}body .home-tools a{gap:11px;padding:15px 13px}}
 .progressline span,.review-progress progress::-webkit-progress-value {transition:width .42s var(--ease)}
-.review-results,.move-explanation,.account-form .field,.profile-search,.pinned-actions,.sidebar-panel [role=status],.account-form [role=alert],.workbench .board-frame {animation:rise .38s var(--ease)}
+.review-results,.move-explanation,.account-form .field,.profile-search,.pinned-actions,.sidebar-panel [role=status],.account-form [role=alert],.workbench .board-frame {animation:rise .18s var(--ease)}
 .recharts-line-curve {animation:draw-evaluation .8s var(--ease)}
 @keyframes draw-evaluation {from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 :is(.move-list,.review-moves) button:is(.selected,[aria-pressed=true]) {animation:select-move .28s var(--ease)}
