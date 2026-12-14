@@ -9,18 +9,32 @@ export const orderInput = z.object({
   promo:z.string().regex(/^[A-Z0-9_-]{3,30}$/).optional()
 }).strict();
 
+// This catches data-entry errors only. A checksum cannot confirm tax status.
+function validSellerInn(inn:string){
+  if(!/^\d{12}$/.test(inn)||/^0+$/.test(inn))return false;
+  const check=(weights:number[])=>weights.reduce((sum,w,i)=>sum+w*Number(inn[i]),0)%11%10;
+  return check([7,2,4,10,3,5,9,4,6,8])===Number(inn[10]) &&
+    check([3,7,2,4,10,3,5,9,4,6,8])===Number(inn[11]);
+}
+
 export function sellerInfo(env:Record<string,string|undefined>) {
-  const name=env.SELLER_NAME?.trim(), inn=env.SELLER_INN, email=env.SELLER_EMAIL?.trim();
-  if (!name || name.length<3 || !inn || !/^\d{12}$/.test(inn) || !email || !z.email().safeParse(email).success) return null;
+  const name=env.SELLER_NAME?.trim(), inn=env.SELLER_INN?.trim(), email=env.SELLER_EMAIL?.trim();
+  if (!name || name.length<3 || !inn || !validSellerInn(inn) || !email || !z.email().safeParse(email).success) return null;
   return {name,inn,email};
 }
 
+// Staging the contact details must not publish them. Keep them available
+// for buyer support if the seller later pauses sales.
+export function publicSellerInfo(env:Record<string,string|undefined>){
+  if(env.VERCEL_ENV!=="production" || env.YOOMONEY_LEGAL!=="npd-approved")return null;
+  return sellerInfo(env);
+}
+
 export function salesReady(env:Record<string,string|undefined>) {
-  return env.VERCEL_ENV==="production" && env.YOOMONEY_SALES==="live" &&
-    env.YOOMONEY_LEGAL==="npd-approved" && env.YOOMONEY_RECEIPTS==="my-tax" &&
+  return env.YOOMONEY_SALES==="live" && env.YOOMONEY_RECEIPTS==="my-tax" &&
     env.APP_ORIGIN?.replace(/\/$/,"")==="https://chess-ascension-two.vercel.app" &&
     /^4100\d{7,16}$/.test(env.YOOMONEY_WALLET??"") && Boolean(env.YOOMONEY_NOTIFICATION_SECRET?.trim()) &&
-    !!sellerInfo(env);
+    !!publicSellerInfo(env);
 }
 
 export function transferFields(id:string, method:"AC"|"PC", price:number, wallet:string, origin:string) {

@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {createHmac} from "node:crypto";
-import {signedNotice,incomingPayment,transferFields,salesReady,orderInput} from "../lib/yoomoney";
+import {signedNotice,incomingPayment,transferFields,salesReady,orderInput,sellerInfo,publicSellerInfo} from "../lib/yoomoney";
 
 const id="a2898481-193f-4bb3-831f-82786a462752";
 const key="fixture-not-a-credential";
@@ -25,7 +25,7 @@ test("YooMoney signs RFC3986 sorted values including empty and extra fields",()=
 });
 test("checkout only opens on production with approvals, receipt setup and merchant details",()=>{
   const env={VERCEL_ENV:"production",YOOMONEY_SALES:"live",YOOMONEY_LEGAL:"npd-approved",YOOMONEY_RECEIPTS:"my-tax",
-    SELLER_NAME:"Test",SELLER_INN:"123456789012",SELLER_EMAIL:"test@example.org",APP_ORIGIN:"https://chess-ascension-two.vercel.app",
+    SELLER_NAME:"Test",SELLER_INN:"000000000184",SELLER_EMAIL:"test@example.org",APP_ORIGIN:"https://chess-ascension-two.vercel.app",
     YOOMONEY_WALLET:"410012345678901",YOOMONEY_NOTIFICATION_SECRET:key};
   assert.ok(salesReady(env));
   for (const k of Object.keys(env))assert.equal(salesReady({...env,[k]:""}),false);
@@ -43,4 +43,19 @@ test("checkout only opens on production with approvals, receipt setup and mercha
 test("published YooMoney notification vector with the public example key",()=>{
   const example="amount=98.00&codepro=false&currency=643&datetime=2013-12-26T08%3A28%3A34Z&label=ML23045&notification_type=p2p-incoming&operation_id=441361714955017004&sender=41000000000&sha1_hash=ac13833bd6ba9eff1fa9e4bed76f3d6ebb57f6c0&unaccepted=false&withdraw_amount=100.00&sign=a452af731650e2c5b39abcdc7c28dd27db7b3b654c2230ad2c386e64afb98605";
   assert.equal(signedNotice(example,"secret123")?.label,"ML23045");
+});
+
+test("draft seller details stay private until production approval, even with live sales flags",()=>{
+  const draft={VERCEL_ENV:"production",SELLER_NAME:"Test Seller",SELLER_EMAIL:"fixture@example.org",
+    SELLER_INN:"000000000184",YOOMONEY_SALES:"live"};
+  assert.ok(sellerInfo(draft));
+  assert.equal(publicSellerInfo(draft),null);
+  const approved={...draft,YOOMONEY_LEGAL:"npd-approved"};
+  assert.deepEqual(publicSellerInfo(approved),sellerInfo(draft));
+  assert.equal(publicSellerInfo({...approved,VERCEL_ENV:"preview"}),null);
+  assert.deepEqual(publicSellerInfo({...approved,YOOMONEY_SALES:"off"}),sellerInfo(draft));
+  for(const inn of ["000000000000","000000000185","000000000194","123",""]) {
+    assert.equal(publicSellerInfo({...approved,SELLER_INN:inn}),null);
+  }
+  assert.equal(publicSellerInfo({...approved,SELLER_EMAIL:"bad"}),null);
 });

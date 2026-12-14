@@ -1,12 +1,12 @@
 import {manualCheckoutInfo} from "@/lib/manual-payments";
-import {sellerInfo,offerVersion} from "@/lib/yoomoney";
+import {publicSellerInfo,offerVersion} from "@/lib/yoomoney";
 import {walletOpen} from "@/lib/wallet-server";
 import Link from "next/link";
 export const dynamic="force-dynamic";
 export const metadata={title:"Условия и лицензии"};
 export default async function Page(){
  const {seller,plans}=await manualCheckoutInfo();
- const online=sellerInfo(process.env);
+ const online=publicSellerInfo(process.env);
  const live=walletOpen()&&plans.some(p=>p.active);
  return <section className="wrap subpage legal"><div className="page-title"><span className="kicker">CHESS ASCENSION</span><h1>Условия и лицензии</h1></div>
  <h2>Открытый запуск</h2><p>Бесплатные уроки, тренажёр и анализ доступны без оплаты. Учебные уровни ориентировочные, внутренние оценки не являются спортивными званиями.</p>
