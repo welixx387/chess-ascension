@@ -1,11 +1,12 @@
 begin;
+set local lock_timeout='3s';
 -- Refuse schema drift. Preserve owners, RLS, RPC signatures, existing grants and the closed-sales constraint.
 do $guard$
 begin
-  if (select md5(prosrc) from pg_proc where oid='public.start_wallet_payment(uuid,text,text,text,int,uuid,text,text)'::regprocedure) <> 'd964c99581adb417ddf44dad5235448f'
-  or (select md5(prosrc) from pg_proc where oid='public.settle_wallet_payment(uuid,text,text,int,int,timestamptz)'::regprocedure) <> 'a9ce35acc8ef08b648b922e16c4041dd'
-  or (select md5(prosrc) from pg_proc where oid='payment_private.sales(int)'::regprocedure) <> 'a3413d01b3b7226efd33df1593ddae74'
-  or (select md5(prosrc) from pg_proc where oid='payment_private.deliver(uuid,text)'::regprocedure) <> '95649baefd731536414f367cbaa632cc'
+  if (select md5(replace(prosrc,chr(13),'')) from pg_proc where oid='public.start_wallet_payment(uuid,text,text,text,int,uuid,text,text)'::regprocedure) <> '3e9456ae5a2088aaa315c5f6ce5ed6df'
+  or (select md5(replace(prosrc,chr(13),'')) from pg_proc where oid='public.settle_wallet_payment(uuid,text,text,int,int,timestamptz)'::regprocedure) <> 'a9ce35acc8ef08b648b922e16c4041dd'
+  or (select md5(replace(prosrc,chr(13),'')) from pg_proc where oid='payment_private.sales(int)'::regprocedure) <> 'a3413d01b3b7226efd33df1593ddae74'
+  or (select md5(replace(prosrc,chr(13),'')) from pg_proc where oid='payment_private.deliver(uuid,text)'::regprocedure) <> '95649baefd731536414f367cbaa632cc'
   then raise exception 'Unexpected wallet functions'; end if;
 end $guard$;
 lock table public.payments, payment_private.wallet_orders, payment_private.wallet_operations in access exclusive mode;
@@ -20,7 +21,6 @@ alter table public.payments drop constraint payments_wallet_method_check,
   add constraint payments_wallet_method_check check(wallet_method in ('PC','AC'));
 alter table payment_private.wallet_operations drop constraint wallet_net_source, alter column net set not null;
 alter table payment_private.wallet_orders drop column invoice;
-drop sequence payment_private.rk_invoice_seq;
 
 create or replace function public.start_wallet_payment(p_actor uuid,p_plan text,p_method text,p_email text,p_price int,
   p_attempt uuid,p_terms text,p_promo text) returns jsonb language plpgsql set search_path='' as $$

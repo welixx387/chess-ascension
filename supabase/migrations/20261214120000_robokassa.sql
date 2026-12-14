@@ -1,18 +1,16 @@
 begin;
+set local lock_timeout='3s';
 -- Refuse schema drift. Preserve owners, RLS, RPC signatures, existing grants and the closed-sales constraint.
 do $guard$
 begin
-  if (select md5(prosrc) from pg_proc where oid='public.start_wallet_payment(uuid,text,text,text,int,uuid,text,text)'::regprocedure) <> 'a11d58f3aac9609e7c72c1da9d890c4a'
-  or (select md5(prosrc) from pg_proc where oid='public.settle_wallet_payment(uuid,text,text,int,int,timestamptz)'::regprocedure) <> '0e661f3c71b388497bd88bf832a2f4cc'
-  or (select md5(prosrc) from pg_proc where oid='payment_private.sales(int)'::regprocedure) <> '926f52ada0f32aca52be589a660d035e'
-  or (select md5(prosrc) from pg_proc where oid='payment_private.deliver(uuid,text)'::regprocedure) <> 'b1cd6e1dda91c355cf282943768514b6'
+  if (select md5(replace(prosrc,chr(13),'')) from pg_proc where oid='public.start_wallet_payment(uuid,text,text,text,int,uuid,text,text)'::regprocedure) <> 'a11d58f3aac9609e7c72c1da9d890c4a'
+  or (select md5(replace(prosrc,chr(13),'')) from pg_proc where oid='public.settle_wallet_payment(uuid,text,text,int,int,timestamptz)'::regprocedure) <> '0e661f3c71b388497bd88bf832a2f4cc'
+  or (select md5(replace(prosrc,chr(13),'')) from pg_proc where oid='payment_private.sales(int)'::regprocedure) <> '926f52ada0f32aca52be589a660d035e'
+  or (select md5(replace(prosrc,chr(13),'')) from pg_proc where oid='payment_private.deliver(uuid,text)'::regprocedure) <> 'b1cd6e1dda91c355cf282943768514b6'
   then raise exception 'Unexpected wallet functions'; end if;
 end $guard$;
 alter table public.payments drop constraint payments_wallet_method_check,
   add constraint payments_wallet_method_check check(wallet_method in ('PC','AC','RK'));
-create sequence payment_private.rk_invoice_seq as bigint start with 1000000001;
-revoke all on payment_private.rk_invoice_seq from public,anon,authenticated;
-grant usage on payment_private.rk_invoice_seq to service_role;
 alter table payment_private.wallet_orders add column invoice bigint unique check(invoice>0);
 -- ResultURL does not sign the commission. Do not book a guessed payout.
 alter table payment_private.wallet_operations alter column net drop not null,
@@ -47,8 +45,9 @@ begin
   end if;
   insert into public.payments(user_id,plan,amount_minor,promo_code,provider_test,status,wallet_method)
     values(p_actor,p_plan,cost,p_promo,false,'pending',p_method) returning id into oid;
+  -- Use the low 60 bits of the server-generated UUID. The unique constraint fails closed on a collision.
   insert into payment_private.wallet_orders(payment,actor,attempt,email,terms,invoice)
-    values(oid,p_actor,p_attempt,p_email,p_terms,case when p_method='RK' then nextval('payment_private.rk_invoice_seq') end);
+    values(oid,p_actor,p_attempt,p_email,p_terms,case when p_method='RK' then 1+('x'||right(replace(oid::text,'-',''),15))::bit(60)::bigint end);
   return jsonb_build_object('id',oid,'amount',cost,
     'invoice',(select invoice::text from payment_private.wallet_orders where payment=oid));
 end $$;
@@ -137,4 +136,13 @@ begin
   insert into public.audit_logs(actor,action,target) values(auth.uid(),'npd_receipt_sent',p_order::text);
   return true;
 end $$;
+-- Refuse a partial or reformatted function installation.
+do $guard$
+begin
+  if (select md5(replace(prosrc,chr(13),'')) from pg_proc where oid='public.start_wallet_payment(uuid,text,text,text,int,uuid,text,text)'::regprocedure) <> '3e9456ae5a2088aaa315c5f6ce5ed6df'
+  or (select md5(replace(prosrc,chr(13),'')) from pg_proc where oid='public.settle_wallet_payment(uuid,text,text,int,int,timestamptz)'::regprocedure) <> 'a9ce35acc8ef08b648b922e16c4041dd'
+  or (select md5(replace(prosrc,chr(13),'')) from pg_proc where oid='payment_private.sales(int)'::regprocedure) <> 'a3413d01b3b7226efd33df1593ddae74'
+  or (select md5(replace(prosrc,chr(13),'')) from pg_proc where oid='payment_private.deliver(uuid,text)'::regprocedure) <> '95649baefd731536414f367cbaa632cc'
+  then raise exception 'Unexpected wallet functions'; end if;
+end $guard$;
 commit;

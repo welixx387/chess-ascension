@@ -27,7 +27,8 @@ test("Robokassa settlement binds invoice, amount and actor, keeps automatic rece
     await db.query("update profiles set role='owner' where user_id=$1",[owner]);
     await db.query("update profiles set role='admin' where user_id=$1",[admin]);
     await db.exec(readFileSync("supabase/migrations/20261213212530_wallet_checkout.sql","utf8"));
-    await db.exec(readFileSync("supabase/migrations/20261213223500_wallet_net.sql","utf8"));
+    // Windows SQL Editor may preserve CRLF inside dollar-quoted function bodies.
+    await db.exec(readFileSync("supabase/migrations/20261213223500_wallet_net.sql","utf8").replace(/\r?\n/g,"\r\n"));
     await db.exec(readFileSync("supabase/migrations/20261213224000_wallet_probe.sql","utf8"));
     await db.exec(readFileSync("supabase/migrations/20261214120000_robokassa.sql","utf8"));
     await db.exec("insert into public.promo_codes(code,percent_off) values('DEMO',10)");
