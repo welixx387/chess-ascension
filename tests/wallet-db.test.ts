@@ -1,3 +1,6 @@
+import {createHmac} from "node:crypto";
+import {transferFields} from "../lib/yoomoney";
+import {receiveTransfer} from "../lib/yoomoney-webhook";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
@@ -139,8 +142,33 @@ test("wallet orders, roles, replay, renewals, sales, receipts and lifetime prior
     assert.equal(await active(),0);
     assert.equal(await settle(paid,"pro"),"duplicate");
     assert.equal(await active(),0);
-    assert.equal(await settle(await fresh(),"restart"),"paid");
+    // Real form fields, signed HTTP body and actual SQL in an isolated database.
+    // Simulate a lost response after commit. A retry must not add another month.
+    const restart=await fresh();
+    const form=transferFields(restart,"AC",49900,"410012345678901","https://example.org");
+    const secret="public-fake-test-value";
+    const timestamp=new Date().toISOString();
+    const deliver=async (op:string,sum:string,net:string,drop=false)=>{
+      const params=new URLSearchParams({label:form.label,notification_type:"card-incoming",operation_id:op,
+        currency:"643",codepro:"false",unaccepted:"false",sender:"",datetime:timestamp,withdraw_amount:sum,amount:net});
+      params.sort();
+      params.set("sign",createHmac("sha256",secret).update(params.toString()).digest("hex"));
+      const req=new Request("https://example.org/api/yoomoney/webhook",{method:"POST",body:params});
+      const response=await receiveTransfer(req,secret,async n=>{
+        const row=await db.query<{s:string}>("select settle_wallet_payment($1,$2,$3,$4,$5,$6) s",
+          [n.p_order,n.p_operation,n.p_method,n.p_gross,n.p_net,n.p_paid]);
+        if(drop)throw Error("Lost response");
+        return row.rows[0].s;
+      });
+      return response.status;
+    };
+    assert.equal(await deliver("underpaid","1.00","0.97"),200);
+    assert.equal(await active(),0);
+    assert.equal(await deliver("restart",form.sum,"484.03",true),503);
     assert.equal(await active(),1);
+    assert.equal(await deliver("restart",form.sum,"484.03"),200);
+    assert.equal(await active(),1);
+    assert.equal((await db.query("select * from entitlements where payment_id=$1",[restart])).rows.length,1);
     await db.exec("reset role;set role anon");
     await assert.rejects(start(other),/permission denied/);
     await assert.rejects(settle(paid,"anon"),/permission denied/);

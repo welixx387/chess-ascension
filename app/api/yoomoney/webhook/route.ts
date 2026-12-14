@@ -1,24 +1,9 @@
-import {json,readText} from "@/lib/http";
 import {walletRequest,notificationsOpen} from "@/lib/wallet-server";
-import {incomingPayment,signedNotice} from "@/lib/yoomoney";
+import {receiveTransfer} from "@/lib/yoomoney-webhook";
 
 export const runtime="nodejs";
 export async function POST(req:Request) {
-  if(req.headers.get("content-type")?.split(";")[0].trim().toLowerCase()!=="application/x-www-form-urlencoded")
-    return json({error:"Form required"},415);
-  const secret=process.env.YOOMONEY_NOTIFICATION_SECRET;
-  if(!secret || !notificationsOpen())return json({error:"Offline"},503);
-  let raw;
-  try {raw=await readText(req,16384);} catch {return json({error:"Invalid form"},400);}
-  const fields=signedNotice(raw,secret);
-  if(!fields)return json({error:"Invalid signature"},403);
-  const notice=incomingPayment(fields);
-  // Acknowledge authenticated test messages and unrelated wallet transfers without granting access.
-  if(!notice)return json({ok:true});
-  // Pausing new orders must never strand a transfer for an already issued order.
-  try {
-    const data=await walletRequest("settle",notice);
-    if(typeof data!=="string" || !["paid","duplicate","review","unrelated"].includes(data))throw Error();
-    return json({ok:true});
-  }catch{return json({error:"Retry later"},503);}
+  // Existing orders can settle even when new orders are paused.
+  const key=notificationsOpen()?process.env.YOOMONEY_NOTIFICATION_SECRET:undefined;
+  return receiveTransfer(req,key,notice=>walletRequest("settle",notice));
 }

@@ -30,11 +30,16 @@ export function publicSellerInfo(env:Record<string,string|undefined>){
   return sellerInfo(env);
 }
 
+export function walletConfigured(env:Record<string,string|undefined>) {
+  return env.APP_ORIGIN?.replace(/\/$/,"")==="https://chess-ascension-two.vercel.app" &&
+    /^4100\d{7,16}$/.test(env.YOOMONEY_WALLET??"") && Boolean(env.YOOMONEY_NOTIFICATION_SECRET?.trim()) &&
+    env.YOOMONEY_NOTIFICATION_SECRET===env.YOOMONEY_NOTIFICATION_SECRET?.trim() &&
+    env.YOOMONEY_NOTIFICATION_SECRET!==env.YOOMONEY_SIGNING_KEY;
+}
+
 export function salesReady(env:Record<string,string|undefined>) {
   return env.YOOMONEY_SALES==="live" && env.YOOMONEY_RECEIPTS==="my-tax" &&
-    env.APP_ORIGIN?.replace(/\/$/,"")==="https://chess-ascension-two.vercel.app" &&
-    /^4100\d{7,16}$/.test(env.YOOMONEY_WALLET??"") && Boolean(env.YOOMONEY_NOTIFICATION_SECRET?.trim()) &&
-    !!publicSellerInfo(env);
+    walletConfigured(env) && !!publicSellerInfo(env);
 }
 
 export function transferFields(id:string, method:"AC"|"PC", price:number, wallet:string, origin:string) {

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {CreditCard, ArrowRight} from "lucide-react";
-import {publishReceipt} from "@/app/admin/receipt";
+import ReceiptForm from "./ReceiptForm";
+import {publicSellerInfo} from "@/lib/yoomoney";
 import type {UserSession} from "@/lib/supabase";
 
 type Account=NonNullable<UserSession>;
@@ -43,16 +44,10 @@ function PaymentRow({item:p,admin=false,owner=false}:{item:Payment;admin?:boolea
       {paid && p.wallet_method && (p.receipt_url?<a target="_blank" rel="noreferrer" href={p.receipt_url}>Чек ФНС ↗</a>:
         <span>{p.wallet_method==="RK"?(admin?"Чек НПД · сверить в Robokassa":"Чек НПД · проверь почту"):p.receipt_sent_at?"Чек отправлен":admin?"Выдать чек":"Чек готовится"}</span>)}
     </div>
-    {admin && owner && p.wallet_method!=="RK" && p.email && <details>
-      <summary>Выдать чек через «Мой налог»</summary>
-      <p>Оформи чек за доступ {p.plan.toUpperCase()} на {money(p.amount_minor)} и отправь покупателю на {p.email}. Проверь сумму, ИНН и дату. Прикрепи ссылку из приложения.</p>
-      <form className="stack" action={publishReceipt}>
-        <input type="hidden" name="id" value={p.id}/>
-        <label className="field">Ссылка на чек ФНС<input name="link" type="url" required maxLength={400} placeholder="https://lknpd.nalog.ru/…/print"/></label>
-        <label className="wallet-agree"><input type="checkbox" required name="sent" value="yes"/>Чек проверен и отправлен на почту покупателя</label>
-        <button className="button small">Добавить в кабинет</button>
-      </form>
-    </details>}
+    {admin && owner && paid && (p.wallet_method==="AC"||p.wallet_method==="PC") && !p.receipt_sent_at && p.email && p.paid_at &&
+      <ReceiptForm id={p.id} plan={p.plan} email={p.email} minor={p.amount_minor} paid={dateTime(p.paid_at)}
+        inn={publicSellerInfo(process.env)?.inn??""}/>}
+
   </li>;
 }
 

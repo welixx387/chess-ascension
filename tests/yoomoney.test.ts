@@ -1,3 +1,4 @@
+import {receiveTransfer} from "../lib/yoomoney-webhook";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {createHmac} from "node:crypto";
@@ -28,6 +29,8 @@ test("checkout only opens on production with approvals, receipt setup and mercha
     SELLER_NAME:"Test",SELLER_INN:"000000000184",SELLER_EMAIL:"test@example.org",APP_ORIGIN:"https://chess-ascension-two.vercel.app",
     YOOMONEY_WALLET:"410012345678901",YOOMONEY_NOTIFICATION_SECRET:key};
   assert.ok(salesReady(env));
+  assert.equal(salesReady({...env,YOOMONEY_SIGNING_KEY:key}),false);
+  assert.equal(salesReady({...env,YOOMONEY_NOTIFICATION_SECRET:key+" "}),false);
   for (const k of Object.keys(env))assert.equal(salesReady({...env,[k]:""}),false);
   assert.equal(salesReady({...env,VERCEL_ENV:"preview"}),false);
   const post=transferFields(id,"AC",49900,env.YOOMONEY_WALLET,env.APP_ORIGIN);
@@ -58,4 +61,42 @@ test("draft seller details stay private until production approval, even with liv
     assert.equal(publicSellerInfo({...approved,SELLER_INN:inn}),null);
   }
   assert.equal(publicSellerInfo({...approved,SELLER_EMAIL:"bad"}),null);
+});
+
+test("YooMoney HTTP delivery rejects bad input, acknowledges test traffic and retries lost outcomes",async()=>{
+  let calls=0;
+  let outcome="paid";
+  const send=(raw:string,secret=key,type="application/x-www-form-urlencoded; charset=UTF-8")=>
+    receiveTransfer(new Request("https://example.org/api/yoomoney/webhook",{
+      method:"POST",body:raw,headers:{"Content-Type":type}
+    }),secret,async payment=>{
+      calls++;
+      assert.equal(payment.p_order,id);
+      if(outcome==="timeout")throw Error();
+      return outcome;
+    });
+  const sign=(patch:Record<string,string>={})=>{
+    const params=new URLSearchParams({...fields,extra:"",...patch});
+    params.sort();
+    params.set("sign",createHmac("sha256",key).update(params.toString()).digest("hex"));
+    return params.toString();
+  };
+  const raw=sign();
+  assert.equal((await send(raw,"")).status,503);
+  assert.equal((await send(raw,key,"application/json")).status,415);
+  assert.equal((await send("a".repeat(16385))).status,400);
+  assert.equal((await send(raw,"different")).status,403);
+  assert.equal((await send(raw.replace("499.00","0.01"))).status,403);
+  assert.equal((await send(sign({test_notification:"true"}))).status,200);
+  assert.equal((await send(sign({label:"other"}))).status,200);
+  assert.equal((await send(sign({withdraw_amount:""}))).status,422);
+  assert.equal((await send(sign({test_notification:"1"}))).status,422);
+  assert.equal(calls,0);
+  for(outcome of ["timeout","unrelated","unexpected","paid","duplicate","review"]){
+    const res=await send(raw);
+    assert.equal(res.status,calls<=3?503:200);
+    assert.equal(res.headers.get("cache-control"),"private, no-store");
+    assert.ok(!(await res.text()).includes(id));
+  }
+  assert.equal(calls,6);
 });
