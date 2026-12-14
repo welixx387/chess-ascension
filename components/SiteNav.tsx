@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, ChartNoAxesCombined, CircleUserRound, Crosshair, Play } from "lucide-react";
-import { YOUTUBE_CHANNEL } from "@/lib/brand";
+import { BookOpen, ChartNoAxesCombined, CircleUserRound, Crosshair } from "lucide-react";
 
 const sections = [
   { href: "/academy", label: "Академия", Icon: BookOpen },
@@ -24,9 +23,6 @@ export default function SiteNav() {
       </Link>)}
     </nav>
     <div className="header-actions">
-      <a href={YOUTUBE_CHANNEL} className="header-youtube" target="_blank" rel="noreferrer" aria-label="Канал Chess Ascension на YouTube">
-        <Play size={14} fill="currentColor" aria-hidden/><span>YouTube</span>
-      </a>
       <Link href="/profile" className="button small secondary account-link" aria-current={pathname === "/profile" || pathname === "/auth" ? "page" : undefined}>
         <CircleUserRound size={17} aria-hidden/><span>Кабинет</span>
       </Link>

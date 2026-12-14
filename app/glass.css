@@ -94,20 +94,6 @@ textarea:focus-visible, select:focus-visible, [tabindex]:focus-visible {
   background: #e3e3e313;
 }
 .main-nav svg { color: #e2e2e2; }
-.header-youtube {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  padding-inline: 9px;
-  height: 40px;
-  border: 1px solid #ffffff1a;
-  border-radius: 10px;
-  color: #f1f1f1;
-  font-size: .79rem;
-  transition: color .2s ease, background .2s ease, border-color .2s ease;
-}
-.header-youtube:hover { color: #ffffff; background: #f6f6f613; border-color: #f6f6f657; }
 .site-footer { background: #0b0b0b; border-top: 1px solid #ffffff16; }
 .footer-inner { min-height: 140px; }
 .footer-brand { display: grid; gap: 8px; }
@@ -270,7 +256,6 @@ input, textarea, select {
 @media (max-width: 840px) {
   .wrap { width: calc(100% - 40px); }
   .header-inner { min-height: 66px; }
-  .header-youtube { display: none; }
   .cinema-art { min-height: 210px; }
 }
 @media (max-width: 620px) {

@@ -251,17 +251,6 @@
   border-radius: 50%;
   background: var(--home-action);
 }
-.home-channel {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  padding-block: 18px;
-  border-top: 1px solid var(--home-line);
-}
-.home-channel > svg { color: var(--home-muted); }
-.home-channel p { flex: 1 1 210px; font-size: .87rem; }
-.home-channel .home-text-link { color: var(--home-muted); font-size: .84rem; }
 .home-questions {
   display: grid;
   grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);

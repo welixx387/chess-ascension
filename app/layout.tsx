@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Play } from "lucide-react";
 import SiteNav from "@/components/SiteNav";
-import { YOUTUBE_CHANNEL } from "@/lib/brand";
 import "@fontsource-variable/onest";
 import "@fontsource-variable/playfair-display";
 import "./globals.css";
@@ -25,7 +23,7 @@ export const metadata: Metadata = {
     description: "Курс с интерактивной доской, тактикой и анализом партий.",
     locale: "ru_RU",
     type: "website",
-    images: [{ url: "/youtube-banner.webp", alt: "Chess Ascension" }],
+    images: [{ url: "/hero-stage.jpg", alt: "Chess Ascension" }],
   },
 };
 
@@ -53,7 +51,6 @@ export default function Root({ children }: { children: React.ReactNode }) {
           <Link href="/legal">Условия и лицензии</Link>
           <Link href="/privacy">Конфиденциальность</Link>
         </nav>
-        <a className="button secondary small footer-youtube" href={YOUTUBE_CHANNEL} target="_blank" rel="noreferrer"><Play size={16} aria-hidden /> YouTube</a>
       </div>
     </footer>
   </body></html>;

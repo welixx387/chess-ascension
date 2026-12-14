@@ -13,18 +13,18 @@ body .site-header {background:#080808b8;backdrop-filter:blur(26px);border-color:
 body .main-nav {background:#ffffff08;border-radius:100px;padding:4px}
 body .main-nav a {border-radius:99px;color:#cdcdcd}
 body .main-nav a[aria-current=page],body .main-nav a:hover {background:#ffffff16;color:white;border-color:#ffffff21}
-body .main-nav a svg,body .header-youtube,.brand-wordmark {color:#fff}
+body .main-nav a svg,.brand-wordmark {color:#fff}
 body .button:not(.secondary) {background:linear-gradient(160deg,#fff,#dedede);color:#0b0b0b;border-color:#fff;box-shadow:0 3px 16px #fff1,inset 0 1px #fff}
 body .button:not(.secondary):hover:not(:disabled) {color:#000;background:#fff;box-shadow:0 5px 24px #fff3}
 body .button.secondary {background:#ffffff0a;border-color:#ffffff40;color:white;backdrop-filter:blur(12px)}
 body .button.secondary:hover:not(:disabled) {background:#ffffff1c;color:white;border-color:#ffffff86}
-body :is(.button,.iconbtn,.plain,.main-nav a,.header-youtube,.option,.segmented button,.tabs button,.move-list button,.modebar button,.board-tools button,summary,input,select,textarea) {transition:background-color .22s,border-color .22s,box-shadow .24s,transform .26s var(--ease),color .22s,scale .22s var(--ease)}
+body :is(.button,.iconbtn,.plain,.main-nav a,.option,.segmented button,.tabs button,.move-list button,.modebar button,.board-tools button,summary,input,select,textarea) {transition:background-color .22s,border-color .22s,box-shadow .24s,transform .26s var(--ease),color .22s,scale .22s var(--ease)}
 body :is(button,.button,summary):active:not(:disabled) {scale:.968}
 body :is(input,textarea,select):focus {border-color:#fff;box-shadow:0 0 0 4px #ffffff15}
 body :is(a,button) svg:not(.recharts-surface) {transition:translate .32s var(--ease),rotate .32s var(--ease)}
 body :is(a,button):hover svg.lucide-arrow-right {translate:4px}
 body .iconbtn:hover svg.lucide-rotate-ccw {rotate:-50deg}
-body :is(.main-nav a,.tabs button,.button,.header-youtube):hover svg {translate:0 -2px}
+body :is(.main-nav a,.tabs button,.button):hover svg {translate:0 -2px}
 body :is(.panel,.account-card:not(.account-next),.account-header,.module,.studio-pane,.studio-brief article,.opening-card,.home-tools a,.home-opening-link,.home-free,.course-step) {
   background:var(--glass);border:var(--glass-border);box-shadow:var(--glass-shadow);backdrop-filter:blur(18px);
   border-radius:16px;transition:transform .32s var(--ease),box-shadow .35s,border-color .32s;

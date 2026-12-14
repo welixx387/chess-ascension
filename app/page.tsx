@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { ArrowRight, BookOpen, ChartNoAxesCombined, CircleUserRound, Crosshair, ListChecks, Play, Swords } from "lucide-react";
+import { ArrowRight, BookOpen, ChartNoAxesCombined, CircleUserRound, Crosshair, ListChecks, Swords } from "lucide-react";
 import Demo from "@/components/Demo";
-import { YOUTUBE_CHANNEL } from "@/lib/brand";
 import { catalog, getPuzzles } from "@/lib/catalog";
 import { LEVELS } from "@/lib/levels";
 import { openingCourses } from "@/lib/openings";
@@ -98,12 +97,6 @@ export default function Home() {
         </ul>
       </div>
     </section>
-
-    <div className="wrap home-channel">
-      <Play size={18} aria-hidden/>
-      <p>Chess Ascension на YouTube</p>
-      <a className="home-text-link" href={YOUTUBE_CHANNEL} target="_blank" rel="noreferrer">Смотреть канал <ArrowRight size={16} aria-hidden/></a>
-    </div>
 
     <section className="wrap home-section home-questions" aria-labelledby="faq-title">
       <h2 id="faq-title">Частые вопросы</h2>

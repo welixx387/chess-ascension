@@ -42,9 +42,9 @@ test("the board animates moves and respects reduced motion",async({page})=>{
  await expect(board.locator('[title="d5"] [data-piece="wN"]')).toBeVisible();
  await expect(board).not.toHaveAttribute("data-motion-observed","true");
 });
-test("the course levels lead to the matching filter and the YouTube link uses the academy channel",async({page})=>{
+test("the course levels lead to the matching filter without channel links",async({page})=>{
  await page.goto("/");
- await expect(page.getByRole("link",{name:"Смотреть канал"})).toHaveAttribute("href","https://www.youtube.com/channel/UCyLwFBpOVd2PMTLiRNatVzA");
+ await expect(page.locator('a[href*="youtube.com"]')).toHaveCount(0);
  await page.getByRole("list",{name:"Уровни курса"}).getByRole("link",{name:/\bExpert\b/}).click();
  await expect(page).toHaveURL(/\/academy\?level=4$/);
  await expect(page.getByRole("combobox",{name:"Уровень"})).toHaveValue("4");
