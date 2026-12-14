@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {createHash,randomBytes,randomUUID} from "node:crypto";
-import {rkFields,rkInput,rkOrder,rkReady,rkResult,rkNotifications} from "../lib/robokassa";
+import {rkFields,rkInput,rkOrder,rkReady,rkResult,rkNotifications,sandboxFields,sandboxReady,sandboxResult} from "../lib/robokassa";
 const p1=randomBytes(24).toString("hex"),p2=randomBytes(24).toString("hex");
 const id=randomUUID();
 const hash=(s:string)=>createHash("sha256").update(s).digest("hex").toUpperCase();
@@ -49,4 +49,43 @@ test("ResultURL verifies password 2, exact decimal format, order binding and uni
     signed("499.00","1","invalid"),signed("499.00","1",id,p1),raw.replace(id,randomUUID()),raw.replace("499","498"),
     raw.replace("1000000001","2"),raw+"&IsTest=1",raw+"&shp_other=a",raw+"&SHp_order="+id,raw+"&invId=1",
     raw+"&Out%53um=1",raw+"&SignatureValue=x",raw+"&other=%xy"])assert.equal(rkResult(v,p2),null);
+});
+
+const demo={VERCEL_ENV:"production",APP_ORIGIN:config.APP_ORIGIN,ROBOKASSA_TEST_MODE:"sandbox",
+  ROBOKASSA_TEST_LOGIN:"test-shop",ROBOKASSA_TEST_PASSWORD_1:randomBytes(24).toString("hex"),
+  ROBOKASSA_TEST_PASSWORD_2:randomBytes(24).toString("hex")};
+test("test checkout is owner-only and fails closed on mixed keys, live flags or wrong environment",()=>{
+  assert.equal(sandboxReady(demo),true);
+  assert.equal(sandboxFields(demo,false,49900),null);
+  for(const name of Object.keys(demo))assert.equal(sandboxReady({...demo,[name]:""}),false);
+  for(const name of ["ROBOKASSA_SALES","ROBOKASSA_NOTIFICATIONS","YOOMONEY_SALES","YOOMONEY_NOTIFICATIONS"])
+    assert.equal(sandboxReady({...demo,[name]:"live"}),false);
+  assert.equal(rkReady({...config,ROBOKASSA_TEST_MODE:"sandbox"}),false);
+  for(const k of ["ROBOKASSA_PASSWORD_1","ROBOKASSA_PASSWORD_2"]){
+    for(const secret of [demo.ROBOKASSA_TEST_PASSWORD_1,demo.ROBOKASSA_TEST_PASSWORD_2]){
+      assert.equal(sandboxReady({...demo,[k]:secret}),false);
+      assert.equal(rkReady({...config,[k]:secret,ROBOKASSA_TEST_PASSWORD_1:demo.ROBOKASSA_TEST_PASSWORD_1,
+        ROBOKASSA_TEST_PASSWORD_2:demo.ROBOKASSA_TEST_PASSWORD_2}),false);
+    }
+  }
+});
+test("isolated test result binds the exact amount, invoice, shop and one-hour window",()=>{
+  const now=1800000000000;
+  const f=sandboxFields(demo,true,49900,now)!;
+  assert.equal(f.IsTest,"1");assert.ok(!("Email" in f));
+  assert.equal(f.SignatureValue.toUpperCase(),hash([demo.ROBOKASSA_TEST_LOGIN,"499.00",f.InvId,f.Receipt,
+    demo.ROBOKASSA_TEST_PASSWORD_1,"Shp_order="+f.Shp_order].join(":")));
+  const result=(sum="499.00",inv=f.InvId,key=demo.ROBOKASSA_TEST_PASSWORD_2)=>signed(sum,inv,f.Shp_order,key);
+  const raw=result();
+  for(const notice of [raw,raw+"&IsTest=1",result("499.000000")]){
+    assert.equal(sandboxResult(notice,demo,now),f.InvId);
+    assert.equal(sandboxResult(notice,demo,now+3601000),null);
+    assert.equal(sandboxResult(notice,demo,now-1000),null);
+    assert.equal(rkResult(notice,demo.ROBOKASSA_TEST_PASSWORD_2),null);
+  }
+  for(const notice of [result("1.00"),result("499.00","123"),result("499.00",f.InvId,p2),
+    result("499.00",f.InvId,demo.ROBOKASSA_TEST_PASSWORD_1),raw+"&IsTest=0",raw+"&IsTest=1&isTest=1",
+    signed("499.00",f.InvId,id,demo.ROBOKASSA_TEST_PASSWORD_2)])assert.equal(sandboxResult(notice,demo,now),null);
+  assert.equal(sandboxResult(raw,{...demo,ROBOKASSA_TEST_LOGIN:"other"},now),null);
+  assert.equal(sandboxResult(raw,{...demo,ROBOKASSA_TEST_MODE:"off"},now),null);
 });

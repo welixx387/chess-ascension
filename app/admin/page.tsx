@@ -1,5 +1,6 @@
 import {Sales,billingPage} from "@/components/Billing";
 import {sellerInfo,publicSellerInfo} from "@/lib/yoomoney";
+import {rkEndpoint,sandboxFields} from "@/lib/robokassa";
 import {walletOpen,rkOpen} from "@/lib/wallet-server";
 import {notFound} from "next/navigation";
 import {session} from "@/lib/supabase";
@@ -17,11 +18,23 @@ export default async function Page({searchParams}:{searchParams:Promise<{sales?:
  if(snapshot.status===403)notFound();
  const data=snapshot.status===200?snapshot.data as AdminData|null: null;
  const canRefund=checkoutReady();
+ const pro=data?.plans.find(p=>p.slug==="pro");
+ const demo=pro?sandboxFields(process.env,account.owner,pro.amount_minor):null;
  return <section className="wrap subpage"><div className="page-title"><div className="kicker">АДМИНИСТРИРОВАНИЕ</div><h1>Управление</h1><p>{catalog().filter(m=>m.lessons.length).length} модулей с материалом · {(rkOpen()||walletOpen()) && data?.plans.some(plan=>plan.active)?rkOpen()?"Robokassa подключена":"ЮMoney подключён":"Продажи закрыты"}{canRefund?" · тестовая ЮKassa":""}</p></div>
  {account.owner&&<details className="panel wallet-section">
    <summary>Реквизиты самозанятого и чеки</summary>
    <p>{publicSellerInfo(process.env)?"Реквизиты опубликованы в условиях покупки и политике конфиденциальности.":sellerInfo(process.env)?"Реквизиты заполнены и скрыты от посетителей.":"Для запуска нужны ФИО, корректный ИНН из 12 цифр и почта для обращений. Проверь настройки продавца в Vercel."}</p>
    <p>Для автоматических чеков подключи «Робочеки СМЗ» в Robokassa и разреши интеграцию в «Мой налог». Сверяй чеки в кабинете провайдера. Не оформляй их повторно. Для прямых переводов ЮMoney чек нужно оформить и отправить вручную.</p>
+ </details>}
+ {account.owner&&<details className="panel wallet-section">
+   <summary>Проверка Robokassa · {demo?"тестовый режим":"выключена"}</summary>
+   <p>Проверка доступна только владельцу. Тест не создаёт заказ, не выдаёт подписку и не регистрирует доход в ФНС.</p>
+   {demo?<form action={rkEndpoint} method="post" className="stack">
+     {Object.entries(demo).map(([name,value])=><input type="hidden" name={name} value={value} key={name}/>)}
+     <p>Пробный счёт № {demo.InvId} · PRO · {demo.OutSum} ₽. Форма действует час. На странице Robokassa убедись, что указан тестовый режим. Не вводи данные реальной карты.</p>
+     <button className="button small">Открыть тестовую форму</button>
+     <p>Подтверждение проверяется по номеру тестового счёта в журнале Vercel. Возврат на сайт не подтверждает результат.</p>
+   </form>:<p>Для проверки нужны отдельные тестовые пароли и логин магазина. Боевые продажи и уведомления должны быть выключены.</p>}
  </details>}
  <Sales account={account} page={billingPage(query.sales)} notice={query.receipt}/>
  {data?<Admin {...data} canRefund={canRefund}/>:<p className="panel bad" role="status">Не удалось загрузить данные управления. Попробуй обновить страницу.</p>}</section>;

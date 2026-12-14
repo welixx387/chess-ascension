@@ -6,6 +6,13 @@ export const dynamic="force-dynamic";
 export const metadata={title:"Статус платежа"};
 export default async function Page({searchParams}:{searchParams:Promise<{order?:string;Shp_order?:string}>}){
  const params=await searchParams;
+ if(typeof params.Shp_order==="string"&&/^test[0-9]{10}[a-f0-9]{32}$/.test(params.Shp_order)){
+   return <section className="wrap subpage"><div className="panel gate">
+     <span className="kicker">ROBOKASSA · ТЕСТ</span><h1>Возврат из тестовой формы</h1>
+     <p>Подписка не изменилась. Эта страница не подтверждает оплату. Проверь получение тестового уведомления в журнале Vercel.</p>
+     <Link href="/profile" className="button">В кабинет</Link>
+   </div></section>;
+ }
  const parsed=z.uuid().safeParse(params.order??params.Shp_order);
  const a=await session();
  let status="",test=false;
