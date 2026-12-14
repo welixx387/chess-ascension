@@ -42,7 +42,7 @@ test("wallet orders, roles, replay, renewals, sales, receipts and lifetime prior
         [buyer,plan,method,cost,attempt,promo])).rows[0].o;
     const settle=async (order:string,op:string,amount=49900,method="AC")=>
       (await db.query<{s:string}>("select settle_wallet_payment($1,$2,$3,$4,$5,now()) s",[order,op,method,amount,method==="AC"?Math.round(amount*0.97):Math.round(amount/1.01)])).rows[0].s;
-    const stats=async ()=>(await db.query<{s:{stats:{sales:number;revenue:number;receipts:number};transactions:{email:string|null}[];review:unknown[]}}>("select wallet_sales(0) s")).rows[0].s;
+    const stats=async ()=>(await db.query<{s:{stats:{sales:number;revenue:number;receipts:number};transactions:{email:string|null;amount_minor:number;credited_minor:number}[];review:unknown[]}}>("select wallet_sales(0) s")).rows[0].s;
     const url="https://lknpd.nalog.ru/api/v1/receipt/123456789012/abc/print";
     const receipt=async (id:string,link=url)=>(await db.query<{s:boolean}>("select wallet_receipt($1,$2) s",[id,link])).rows[0].s;
     await db.exec("insert into public.promo_codes(code,percent_off) values('DEMO',10)");
@@ -53,6 +53,18 @@ test("wallet orders, roles, replay, renewals, sales, receipts and lifetime prior
     assert.equal((await start(owner,"pro",100)).id,undefined);
     const first=(await start(owner)).id!;
     assert.ok(first);assert.equal((await start(owner)).id,first);
+    const pendingReceipts=async()=>{
+      await as(owner);
+      const {stats:summary,transactions}=await stats();
+      const pending=transactions.filter(p=>p.email!==null);
+      assert.equal(summary.receipts,pending.length);
+      await service();
+      return pending.map(({amount_minor,credited_minor})=>({amount_minor,credited_minor}))
+        .sort((a,b)=>a.amount_minor-b.amount_minor);
+    };
+    assert.deepEqual(await pendingReceipts(),[]);
+    await as(owner);
+    assert.equal(await receipt(first),false);
     await as(buyer);
     await assert.rejects(start(other),/permission denied/);
     await assert.rejects(settle(first,"1"),/permission denied/);
@@ -68,9 +80,11 @@ test("wallet orders, roles, replay, renewals, sales, receipts and lifetime prior
     assert.equal((await db.query<{s:string}>("select settle_wallet_payment($1,'fee','AC',49900,1,now()) s",[first])).rows[0].s,"review");
     assert.equal((await db.query<{s:string}>("select settle_wallet_payment($1,'old','AC',49900,48403,now()-interval '1 hour') s",[first])).rows[0].s,"review");
     assert.equal((await db.exec("select * from entitlements"))[0].rows.length,0);
+    assert.deepEqual(await pendingReceipts(),[]);
     assert.equal(await settle(first,"3"),"paid");
     assert.equal(await settle(first,"3"),"duplicate");
     assert.equal(await settle(first,"4"),"review");
+    assert.deepEqual(await pendingReceipts(),[{amount_minor:49900,credited_minor:48403}]);
     assert.equal((await start(owner)).id,undefined);
     const second=await start(other,"pro",49900,"PC","DEMO");
     assert.equal(second.amount,44910);
@@ -83,6 +97,7 @@ test("wallet orders, roles, replay, renewals, sales, receipts and lifetime prior
     assert.equal((await start(buyer)).id,undefined);
     assert.equal((await db.query("select * from entitlements where plan='lifetime' and expires_at is null")).rows.length,1);
     await db.query("insert into public.payments(user_id,plan,amount_minor,status,provider_test) values($1,'pro',900,'succeeded',true)",[buyer]);
+    assert.deepEqual((await pendingReceipts()).map(p=>p.amount_minor),[44910,49900,299000]);
     await as(admin);
     const report=await stats();
     assert.equal(report.stats.sales,3);assert.equal(report.stats.revenue,393810);
@@ -93,6 +108,10 @@ test("wallet orders, roles, replay, renewals, sales, receipts and lifetime prior
     assert.equal(await receipt(first,"https://example.org/"),false);
     assert.equal(await receipt(first),true);assert.equal(await receipt(first),false);
     assert.equal((await stats()).stats.receipts,2);
+    await assert.rejects(receipt(second.id!),/unique constraint/);
+    await service();
+    assert.equal(await settle(first,"3"),"duplicate");
+    assert.deepEqual((await pendingReceipts()).map(p=>p.amount_minor),[44910,299000]);
     await as(buyer);
     assert.equal((await db.query<{receipt_url:string}>("select receipt_url from public.payments where id=$1",[first])).rows[0].receipt_url,url);
     await service();
@@ -107,6 +126,9 @@ test("wallet orders, roles, replay, renewals, sales, receipts and lifetime prior
     await db.query("update payments set status='canceled' where id=$1",[abandoned]);
     assert.equal(await settle(abandoned,"canceled"),"review");
     assert.equal(await active(),0);
+    await as(owner);
+    assert.equal(await receipt(abandoned),false);
+    await service();
     const paid=await fresh();
     assert.equal(await settle(paid,"pro"),"paid");
     assert.equal(await active(),1);
