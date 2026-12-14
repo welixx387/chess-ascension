@@ -37,7 +37,7 @@ test("signed, encoded single-item receipt carries the discounted RUB amount and 
   assert.equal(rkOrder.safeParse({id,amount:100,invoice:"9223372036854775808"}).success,false);
 });
 
-function signed(sum="499.000000",inv="1000000001",order=id,key=p2){
+function signed(sum="499.000000",inv="1000000001",order:string=id,key=p2){
   return new URLSearchParams({OutSum:sum,InvId:inv,Shp_order:order,
     SignatureValue:hash([sum,inv,key,"Shp_order="+order].join(":"))}).toString();
 }
