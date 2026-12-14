@@ -1,10 +1,11 @@
 "use client";
 import { useMemo, useState } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight, RotateCcw, Repeat2, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, RotateCcw, Repeat2 } from "lucide-react";
 import { Board } from "./Board";
 import { fromFen, lineFrom, playUci, side } from "@/lib/chess";
 import type { Lesson, GradeQuestion } from "@/lib/types";
 import Link from "next/link";
+import VisualLesson from "./VisualLesson";
 
 export function Replay({fen,line,branches=[],startAt=0}:{fen:string;line:string;branches?:string[];startAt?:number}) {
   const [branch,setBranch]=useState(0);
@@ -93,23 +94,12 @@ function Exam({id,questions,next}:{id:string;questions:Q[];next:string|null}) {
 }
 export default function LessonView({id,module,lesson,questions,next}:{id:string;module:string;lesson:Omit<Lesson,"quiz">;questions:Q[];next:string|null}) {
   const [tab,setTab]=useState<"theory"|"test">("theory");
-  return <section className="wrap subpage">
+  return <section className="wrap subpage lesson-page">
     <Link href={Number(id.slice(0,2))>=78?"/academy/openings/"+id.slice(0,2):"/academy"} className="back"><ArrowLeft size={15}/> {Number(id.slice(0,2))>=78?"Программа дебюта":"Программа академии"}</Link>
     <div className="page-title"><span className="kicker">{module}</span><h1>{lesson.title}</h1><p>{lesson.goal}</p></div>
     <div className="tabs"><button className={tab==="theory"?"selected":""} onClick={()=>setTab("theory")}>Урок</button><button className={tab==="test"?"selected":""} onClick={()=>setTab("test")}>Тест · {questions.length}</button></div>
-    <div hidden={tab!=="theory"} className="lesson-layout">
-      <article className="prose">
-        <p className="intro"><strong>Перед началом</strong><br/>{lesson.need}</p>
-        <h2>Разбор темы</h2>{lesson.theory.map((p,i)=><p key={i}>{p}</p>)}
-        <h3>Типичная ошибка</h3><p>{lesson.mistake}</p>
-        <h3>Самостоятельная практика</h3><p>{lesson.drill}</p>
-        <button className="button" onClick={()=>{setTab("test");window.scrollTo({top:0,behavior:"smooth"});}}><CheckCircle2 size={17}/> Перейти к тесту</button>
-      </article>
-      <aside className="panel lesson-example"><span className="kicker">РАЗБОР НА ДОСКЕ</span>
-        <Replay fen={lesson.fen} line={lesson.line} branches={lesson.branches} startAt={lesson.ply}/>
-        <p>{lesson.ply!==undefined ? lesson.drill : lesson.note}</p>
-        {lesson.source&&(lesson.url?<a className="gold" href={lesson.url} target="_blank" rel="noreferrer">{lesson.source}</a>:<p className="muted">{lesson.source}</p>)}
-      </aside>
+    <div hidden={tab!=="theory"}>
+      <VisualLesson lesson={lesson} id={id} active={tab==="theory"} exam={()=>{setTab("test");window.scrollTo({top:0,behavior:"smooth"});}}/>
     </div>
     <div hidden={tab!=="test"}><Exam id={id} questions={questions} next={next}/></div>
   </section>;
