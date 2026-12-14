@@ -1,5 +1,5 @@
-import Link from "next/link";
-import { ArrowDown, ArrowRight } from "lucide-react";
+import OpeningLibrary from "@/components/OpeningLibrary";
+import { ArrowDown } from "lucide-react";
 import { Suspense } from "react";
 import Academy, { FilteredAcademy } from "@/components/Academy";
 import { catalog } from "@/lib/catalog";
@@ -20,20 +20,7 @@ export default function Page() {
     <Suspense fallback={<Academy modules={modules}/>}>
       <FilteredAcademy modules={modules}/>
     </Suspense>
-    <section className="opening-library" id="openings" aria-labelledby="openings-title">
-      <h2 id="openings-title">Курсы по дебютам</h2>
-      <p>{openingCourses.length} курсов. В каждом есть основы, ловушки с защитой и справочник вариантов. Испанская партия открыта бесплатно.</p>
-      {(["white", "black"] as const).map(side => <section key={side} aria-labelledby={"openings-"+side} className="opening-side">
-        <h3 id={"openings-"+side}>{side === "white" ? "За белых" : "За чёрных"}</h3>
-        <div className="opening-grid">
-          {openingCourses.filter(course => course.side === side).map(course => <article className="opening-card" key={course.id}>
-            <h4>{course.title}</h4>
-            <p>{course.summary}</p>
-            <small>{course.chapters.length} урока · Линии на доске — {course.variantCount}</small>
-            <Link prefetch={false} href={"/academy/openings/"+course.id}><span>{course.free ? "Открыть бесплатно" : "Программа · PRO / LIFETIME"}</span><ArrowRight size={16} aria-hidden/></Link>
-          </article>)}
-        </div>
-      </section>)}
-    </section>
+    <OpeningLibrary courses={openingCourses.map(({chapters,...card})=>({...card,count:chapters.length}))
+      .sort((a,b)=>Number(b.id===93)-Number(a.id===93)||Number(b.free)-Number(a.free)||Number(b.id===94)-Number(a.id===94))}/>
   </section>;
 }

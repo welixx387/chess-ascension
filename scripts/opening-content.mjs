@@ -28,3 +28,4 @@ if (!hex && process.env.VERCEL_ENV !== "production" && process.argv[2] !== "pack
     writeFileSync(source,raw);
   }
 }
+if(process.argv[2]!=="pack")await import("./extra-openings.mjs");

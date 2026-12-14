@@ -8,6 +8,7 @@ import {
   type Control, type Platform, type PlatformProfile, type PublicGame,
 } from "@/lib/platforms";
 
+const StudyPlan=dynamic(()=>import("./StudyPlan"),{loading:()=> <p role="status">Подбираем уроки по партиям…</p>});
 const RatingChart = dynamic(() => import("./RatingChart"), {
   loading: () => <div role="status" style={{height:176}}>Строим график…</div>,
 });
@@ -146,7 +147,7 @@ export default function ProfileAnalysis({ pinned, onReview, initialPlatform = "c
     {!cabinet && !profile && <div className="studio-brief">
       <article><ChartNoAxesCombined size={21}/><h3>Динамика рейтинга</h3><p>Рапид, блиц и пуля по отдельности. Только результаты из публичных записей.</p></article>
       <article><BookOpen size={21}/><h3>Последние партии</h3><p>Победы и поражения за каждый цвет, частые дебюты и фильтр по контролю.</p></article>
-      <article><Crosshair size={21}/><h3>Точка для разбора</h3><p>Выбери партию из списка и найди критические моменты со Stockfish.</p></article>
+      <article><Crosshair size={21}/><h3>Точка для разбора</h3><p>Получи рекомендации по дебютам и урокам. Проверь примеры в своих партиях со Stockfish.</p></article>
     </div>}
 
     {profile && <div className="profile-results" aria-busy={busy}>
@@ -212,6 +213,7 @@ export default function ProfileAnalysis({ pinned, onReview, initialPlatform = "c
           </div>
         </div>
 
+        <StudyPlan games={gameData} onReview={onReview}/>
         <div className="profile-grid profile-insights">
           <article className="studio-pane openings-panel">
             <h3>Частые дебюты</h3>

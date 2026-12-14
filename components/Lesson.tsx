@@ -94,7 +94,7 @@ function Exam({id,questions,next}:{id:string;questions:Q[];next:string|null}) {
 export default function LessonView({id,module,lesson,questions,next}:{id:string;module:string;lesson:Omit<Lesson,"quiz">;questions:Q[];next:string|null}) {
   const [tab,setTab]=useState<"theory"|"test">("theory");
   return <section className="wrap subpage">
-    <Link href={Number(id.slice(0,2))>=81?"/academy/openings/"+id.slice(0,2):"/academy"} className="back"><ArrowLeft size={15}/> {Number(id.slice(0,2))>=81?"Программа дебюта":"Программа академии"}</Link>
+    <Link href={Number(id.slice(0,2))>=78?"/academy/openings/"+id.slice(0,2):"/academy"} className="back"><ArrowLeft size={15}/> {Number(id.slice(0,2))>=78?"Программа дебюта":"Программа академии"}</Link>
     <div className="page-title"><span className="kicker">{module}</span><h1>{lesson.title}</h1><p>{lesson.goal}</p></div>
     <div className="tabs"><button className={tab==="theory"?"selected":""} onClick={()=>setTab("theory")}>Урок</button><button className={tab==="test"?"selected":""} onClick={()=>setTab("test")}>Тест · {questions.length}</button></div>
     <div hidden={tab!=="theory"} className="lesson-layout">

@@ -91,3 +91,14 @@
 .catalog-info label {display:inline-flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;color:inherit}
 .catalog-info input {width:17px;height:17px;accent-color:#fff;cursor:pointer;margin:0}
 .module-lessons a span {min-width:0;overflow-wrap:anywhere}
+
+.book-tools {display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:20px 0}
+.book-tools .search {flex:1 1 270px;min-width:0}
+.book-tools .search input {width:100%;min-width:0}
+.book-tools [role=group] {display:flex;flex-wrap:wrap;gap:4px;padding:4px;background:#ffffff0b;border:1px solid var(--line);border-radius:16px}
+.book-tools button {border-radius:12px;padding:9px clamp(8px,1vw,15px);font-size:.84rem;color:var(--muted);font-weight:620;min-height:38px}
+.book-tools button[aria-pressed=true] {background:#f4f4f4;color:#101010}
+.opening-side h3 small {font-size:.8rem;margin-left:6px;color:var(--muted)}
+.opening-card[data-featured] {background:linear-gradient(130deg,#ffffff1e,#ffffff07);border-color:#ffffff60}
+.opening-library .opening-card {padding:20px;border-radius:18px;gap:10px}
+.opening-card a {border-top:1px solid var(--line);padding-top:12px}

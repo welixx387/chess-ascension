@@ -15,7 +15,7 @@ function label(line:OpeningLine) {
   const key=Object.keys(named).find(k=>line.name.endsWith(k));
   return line.eco+" · "+(key?named[key]+" · ":"")+line.name;
 }
-export default function VariationBook({lines}:{lines:OpeningLine[]}) {
+export default function VariationBook({lines,custom=false}:{lines:OpeningLine[];custom?:boolean}) {
   const [query,setQuery]=useState("");
   const [selection,setSelection]=useState(0);
   const [traps,setTraps]=useState(false);
@@ -30,7 +30,7 @@ export default function VariationBook({lines}:{lines:OpeningLine[]}) {
       <p role="status">{items.length ? "Найдено линий — "+items.length : "Совпадений нет. Измени запрос."}</p>
       <div className="line-choices">{items.map(({line,i})=><button key={i} type="button" aria-pressed={chosen?.i===i} onClick={()=>setSelection(i)}>
         <strong>{label(line)}</strong><span>{line.line}</span></button>)}</div>
-      <p><a href="https://github.com/lichess-org/chess-openings" target="_blank" rel="noreferrer">Дебютный справочник Lichess · CC0</a></p>
+      {!custom&&<p><a href="https://github.com/lichess-org/chess-openings" target="_blank" rel="noreferrer">Дебютный справочник Lichess · CC0</a></p>}
     </div>
     {chosen && <aside className="panel"><h3>{label(chosen.line)}</h3><Replay key={chosen.i} fen="start" line={chosen.line.line}/></aside>}
   </section>;

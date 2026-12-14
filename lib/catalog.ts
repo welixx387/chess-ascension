@@ -97,7 +97,16 @@ function buildExam(id:string):GradeQuestion[] {
     const final=fromFen(first.fen);
     quiz.push({id:"model",prompt:exercise?.prompt??(lesson.ply!==undefined ? "Воспроизведи ход основной линии из позиции выбора." : onlyMove?"Сделай единственный легальный ход.":"Воспроизведи первый ход из разобранного примера."),fen:frames[ply].fen,answer:first.move,explanation:lesson.note,criterion:final.isCheckmate()?"mate":undefined});
   }
-  if(exercise) return quiz;
+  if(exercise) {
+    const split=exercise.branchPly;
+    if(split!==undefined && lesson.branches?.length) {
+      const other=lineFrom(lesson.fen,lesson.branches[0]);
+      const move=other[split+1];
+      quiz.push({id:"alternative",prompt:"Сыграй продолжение из варианта 1 в точке расхождения с основной линией.",
+        fen:other[split].fen,answer:move.move,explanation:move.san+" — "+lesson.theory[2]});
+    }
+    return quiz;
+  }
   const rating=[850,1050,1280,1450,1670,1850,2000][levelOf(item.mod)];
   const nearby=nearest(lesson.theme,rating);
   const wanted=Math.max(0,10-quiz.length);

@@ -1,0 +1,16 @@
+.study-plan {display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.study-heading,.study-meta,.study-actions {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.study-heading h3,.study-plan p {margin:0}
+.study-heading h3 {font-size:1.26rem;letter-spacing:-.03em}
+.study-caption,.study-meta {font-size:.82rem;color:var(--muted);line-height:1.5}
+.study-cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(345px,100%),1fr));gap:12px}
+.study-cards article {display:flex;flex-direction:column;align-items:flex-start;min-width:0;gap:10px;padding:clamp(14px,2vw,20px);border:1px solid #ffffff20;background:linear-gradient(140deg,#ffffff0c,#ffffff02);border-radius:16px}
+.study-meta {justify-content:space-between;width:100%;font-size:.76rem;letter-spacing:.025em}
+.study-cards h4 {font-size:1.1rem;line-height:1.25;letter-spacing:-.02em;margin:0}
+.study-cards h4 svg {display:inline;vertical-align:middle}
+.study-line {font:500 .84rem/1.5 ui-monospace,monospace;font-variant-numeric:tabular-nums;padding:6px 10px;background:#0004;border-radius:8px;overflow-wrap:anywhere;max-width:100%}
+.study-cards article p {font-size:.92rem;line-height:1.55;color:#d0d0d0}
+.study-actions {margin-top:auto;padding-top:6px;max-width:100%;gap:6px 14px}
+.study-actions button.plain {font-size:.84rem;text-align:left;overflow-wrap:anywhere;min-height:40px;color:var(--muted)}
+.study-actions button.plain:hover,.study-cards h4 a:hover {text-decoration:underline;color:white}
+@media (max-width:540px){.study-plan.studio-pane {padding:12px}.study-cards article {padding:14px}.study-line {font-size:.78rem}}

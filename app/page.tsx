@@ -92,7 +92,7 @@ export default function Home() {
         </div>
         <ul className="home-free-list">
           <li>{free} {countLabel(free, ["урок", "урока", "уроков"])} основной программы</li>
-          <li><Link href="/academy/openings/82">Дебютный курс «Испанская партия»</Link></li>
+          <li><Link href="/academy/openings/82">Испанская партия</Link> и <Link href="/academy/openings/93">Элиен-гамбит</Link></li>
           <li>Диагностика и тактические задачи</li>
           <li>Анализ профиля, разбор партии и игра с движком</li>
         </ul>

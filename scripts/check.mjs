@@ -55,24 +55,34 @@ for(const [i,name] of names.entries()){
 }
 lessons+=studyCount;
 const openingIds = new Set();
-const manifest=JSON.parse(fs.readFileSync('content/openings-index.json','utf8'));
-assert.deepEqual(manifest.filter(c=>c.free).map(c=>c.id),[82]);
-const books=['spanish','paid'].flatMap(group=>{
+const extra=JSON.parse(fs.readFileSync('content/new-index.json','utf8'));
+const manifest=[...JSON.parse(fs.readFileSync('content/openings-index.json','utf8')),...extra];
+assert.deepEqual(manifest.filter(c=>c.free).map(c=>c.id),[82,93]);
+const books=['spanish','paid','alien','extra'].flatMap(group=>{
   const file='content/openings-'+group+'.json';
   return fs.existsSync(file)?JSON.parse(fs.readFileSync(file,'utf8')):[];
 });
 for(const course of manifest) {
-  assert(!openingIds.has(course.id) && course.id>=81 && course.id<=92);
+  assert(!openingIds.has(course.id) && course.id>=78 && course.id<=99);
   openingIds.add(course.id);
   const data=books.find(c=>c.id===course.id);
   if(!data && !course.free && process.env.VERCEL_ENV!=='production')continue;
   assert(data && data.lessons.length===course.chapters.length && course.variantCount===data.variants.length);
-  assert(course.chapters[0].kind==='base' && course.chapters.filter(c=>c.kind==='trap').length>=20);
+  const fresh=extra.some(c=>c.id===course.id);
+  assert(course.chapters[0].kind==='base');
+  if(fresh) assert(course.chapters.length>=3);
+  else assert(course.chapters.filter(c=>c.kind==='trap').length>=20);
   assert.equal(new Set(course.chapters.map(c=>c.number)).size,course.chapters.length);
   for (const [index,unit] of data.lessons.entries()){
     assert(unit.title===course.chapters[index].title && unit.number===course.chapters[index].number);
     assert(unit.goal&&unit.note&&unit.theory.length>=3&&unit.prompt&&unit.drill&&unit.mistake);
-    assert(unit.quiz.length>=3&&unit.quiz.every(q=>q.length===5&&q.every(Boolean)&&new Set(q.slice(1,4)).size===3),unit.title);
+    if(fresh){
+      const a=unit.line.split(" "),b=unit.branches[0].split(" "),i=unit.branchPly;
+      assert(Number.isInteger(i)&&i>=unit.ply&&i<a.length&&i<b.length);
+      assert.deepEqual(a.slice(0,i),b.slice(0,i));
+      assert.notEqual(a[i],b[i]);
+    }
+    assert(unit.quiz.length>=(fresh?2:3)&&unit.quiz.every(q=>q.length===5&&q.every(Boolean)&&new Set(q.slice(1,4)).size===3),unit.title);
     assert(unit.ply>=0 && unit.ply<unit.line.split(' ').length && unit.branches.length);
     for(const line of [unit.line,...unit.branches]){
       const b=unit.fen==='start'?new Chess():new Chess(unit.fen);
@@ -87,7 +97,7 @@ for(const course of manifest) {
     openingLines++;
   }
 }
-assert.equal(openingIds.size,12);
+assert.equal(openingIds.size,22);
 let puzzles=0;
 if(fs.existsSync('data/puzzles.json')) {
   for(const [id,fen,line] of JSON.parse(fs.readFileSync('data/puzzles.json','utf8'))) {
@@ -103,7 +113,7 @@ console.log(JSON.stringify({modules:fs.readdirSync('content').filter(f=>/^\d\d\.
 if(errors.length){console.error(errors.join('\n'));process.exitCode=1;}
 if(!errors.length && puzzles>=10000 && process.env.VERCEL){
   const {execFileSync}=await import("node:child_process");
-  execFileSync(process.execPath,["--import","tsx","--test","--test-name-pattern=academy","tests/chess.test.ts"],{stdio:"inherit"});
+  execFileSync(process.execPath,["--import","tsx","--test","--test-name-pattern=academy","tests/chess.test.ts","tests/recommendations.test.ts"],{stdio:"inherit"});
 }
 
 if(process.env.VERCEL_ENV==="production" && process.env.YOOMONEY_SIGNING_KEY){

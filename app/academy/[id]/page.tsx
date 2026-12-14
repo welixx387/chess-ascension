@@ -12,7 +12,7 @@ export default async function Page({params}:{params:Promise<{id:string}>}){
  const info=opening ? {free:opening.course.free,module:opening.course.title,title:opening.chapter.title} : getLesson(id);
  if(!info)notFound();
  const user=info.free?null:await session();
- if(!info.free&&(!user||(!user.admin&&user.plan==="free")))return <section className="wrap subpage"><div className="panel gate"><Lock size={30}/><div className="kicker">{info.module}</div><h1>{"title" in info?info.title:info.lesson.title}</h1><p>Этот урок входит в PRO и LIFETIME. Бесплатно доступны первые десять уроков, открытые разборы и вся Испанская партия.</p><div className="row"><Link className="button" href="/academy/openings/82">Испанская партия</Link><Link className="button secondary" href="/pricing">Тарифы</Link></div></div></section>;
+ if(!info.free&&(!user||(!user.admin&&user.plan==="free")))return <section className="wrap subpage"><div className="panel gate"><Lock size={30}/><div className="kicker">{info.module}</div><h1>{"title" in info?info.title:info.lesson.title}</h1><p>Этот урок входит в PRO и LIFETIME. Бесплатно доступны первые десять уроков, открытые разборы, Испанская партия и Элиен-гамбит.</p><div className="row"><Link className="button" href="/academy/openings/82">Испанская партия</Link><Link className="button secondary" href="/academy/openings/93">Элиен-гамбит</Link><Link className="button secondary" href="/pricing">Тарифы</Link></div></div></section>;
  const item=getLesson(id);
  if(!item)notFound();
  const questions=lessonExam(item.id).map(({answer,explanation,...q})=>q);

@@ -3,14 +3,17 @@ import path from "node:path";
 import index from "@/content/openings-index.json";
 import type { Lesson } from "./types";
 
-export const openingCourses = index;
+import additions from "@/content/new-index.json";
+export const openingCourses = [...index,...additions];
 export type OpeningLine = {eco:string;name:string;line:string};
-type Unit = Lesson & {number:number;ply:number;prompt:string};
+type Unit = Lesson & {number:number;ply:number;prompt:string;branchPly?:number};
 type CourseData = {id:number; lessons:Unit[]; variants:OpeningLine[]};
 const cache = new Map<string,CourseData[]>();
 
 export function openingData(id:number) {
-  const file = id===82 ? "openings-spanish.json" : "openings-paid.json";
+  const file = id===93 ? "openings-alien.json" :
+    additions.some(c=>c.id===id) ? "openings-extra.json" :
+    id===82 ? "openings-spanish.json" : "openings-paid.json";
   if (!cache.has(file)) {
     const src=path.join(process.cwd(),"content",file);
     cache.set(file,fs.existsSync(src)?JSON.parse(fs.readFileSync(src,"utf8")):[]);
@@ -29,7 +32,8 @@ export function getOpeningLesson(courseId:number, number:number) {
   if (!course) return null;
   const unit=openingData(courseId)?.lessons.find(u=>u.number===number);
   if (!unit) return null;
-  const {ply,prompt,...lesson}=unit;
+  const {ply,prompt,branchPly,...body}=unit;
+  const lesson=branchPly===undefined?body:{...body,ply};
   const index=course.chapters.findIndex(c=>c.number===number);
-  return {course,lesson,exercise:{ply,prompt},next:course.chapters[index+1]?.number};
+  return {course,lesson,exercise:{ply,prompt,branchPly},next:course.chapters[index+1]?.number};
 }

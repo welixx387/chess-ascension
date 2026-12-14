@@ -18,3 +18,5 @@ lock-b64.txt
 /content/[0-9][0-9].json
 !/content/01.json
 /content/openings-paid.json
+/content/openings-extra.json
+/content/openings-extra.enc

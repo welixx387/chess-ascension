@@ -66,8 +66,8 @@ test("home prioritizes the first lesson and fits narrow phone widths",async({pag
 });
 test("opening courses use the lesson board and can be graded as a guest",async({page,request})=>{
  await page.goto("/academy#openings");
- await expect(page.locator("#openings .opening-card")).toHaveCount(12);
- await expect(page.locator("#openings .opening-card a")).toHaveCount(12);
+ await expect(page.locator("#openings .opening-card")).toHaveCount(22);
+ await expect(page.locator("#openings .opening-card a")).toHaveCount(22);
  await page.locator('#openings a[href="/academy/openings/82"]').click();
  await expect(page.getByRole("heading",{level:1})).toContainText("Испанская партия");
  await page.locator('a[href="/academy/82-01"]').first().click();

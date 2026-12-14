@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowUpRight, Lock } from "lucide-react";
 import { session } from "@/lib/supabase";
 import { openingCourses,openingData } from "@/lib/openings";
 import { lessonId } from "@/lib/catalog";
+import additions from "@/content/new-index.json";
 import VariationBook from "@/components/VariationBook";
 import "../../openings.css";
 
@@ -11,6 +12,7 @@ export default async function Course({params}:{params:Promise<{course:string}>})
   const {course}=await params;
   const item=openingCourses.find(c=>String(c.id)===course);
   if (!item) notFound();
+  const custom=additions.some(c=>c.id===item.id);
   const me=await session();
   const unlocked=item.free || Boolean(me && (me.admin || me.plan!=="free"));
   const lines=unlocked ? openingData(item.id)?.variants : undefined;
@@ -34,7 +36,7 @@ export default async function Course({params}:{params:Promise<{course:string}>})
         return <li key={id}>{unlocked?<Link href={"/academy/"+id} className="course-step">{contents}</Link>:<div className="course-step">{contents}</div>}</li>;
       })}
     </ol>
-    <p className="opening-source">Позиции взяты из <a href="https://database.lichess.org/#puzzles" target="_blank" rel="noreferrer">базы задач Lichess</a>. Варианты защиты проверены в Stockfish 19.</p>
-    {lines?.length ? <VariationBook lines={lines}/> : unlocked && <p>Справочник временно недоступен.</p>}
+    {custom ? <p className="opening-source">У каждого урока две линии. Сравни их на доске и проверь оба продолжения в тесте.</p> : <p className="opening-source">Позиции взяты из <a href="https://database.lichess.org/#puzzles" target="_blank" rel="noreferrer">базы задач Lichess</a>. Варианты защиты проверены в Stockfish 19.</p>}
+    {lines?.length ? <VariationBook lines={lines} custom={custom}/> : unlocked && <p>Справочник временно недоступен.</p>}
   </section>;
 }
