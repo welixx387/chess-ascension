@@ -23,6 +23,37 @@ for (const file of fs.readdirSync('content').filter(f=>/^\d\d\.json$/.test(f))) 
     } catch(e) {errors.push(label+' '+e.message);}
   }
 }
+const studies=JSON.parse(fs.readFileSync("content/studies.json","utf8"));
+const names=JSON.parse(fs.readFileSync("lib/modules.json","utf8"));
+let studyCount=0;
+for(const [i,name] of names.entries()){
+  const id=i+1;
+  const separate=fs.existsSync("content/"+String(id).padStart(2,"0")+".json");
+  const units=studies[id];
+  assert(!(separate&&units),"Conflicting content for "+name);
+  if(process.env.VERCEL_ENV==="production")assert(separate||units?.length,"Empty module: "+name);
+  if(!units)continue;
+  for(const l of units){
+    assert(l.goal&&l.need&&l.drill&&l.mistake&&l.note&&l.theory.length>=3&&!titles.has(l.title),l.title);
+    titles.add(l.title);
+    assert(l.quiz.length>=2&&l.quiz.every(q=>q.length===5&&q.every(Boolean)&&new Set(q.slice(1,4)).size===3),l.title);
+    assert(l.branches.length&&Number.isInteger(l.ply)&&l.ply>=0,l.title);
+    for(const line of [l.line,...l.branches]){
+      const moves=line.split(" ");
+      assert(l.ply<moves.length&&moves.slice(0,l.ply).join(" ")===l.line.split(" ").slice(0,l.ply).join(" "),l.title);
+      const b=l.fen==="start"?new Chess():new Chess(l.fen);
+      try {
+        for(const m of moves)b.move(m,{strict:true});
+        if(id===20&&line===l.line || id===29&&line!==l.line)assert(b.isStalemate());
+        if(line.endsWith("#"))assert(b.isCheckmate());
+      } catch(e){errors.push(l.title+" "+line+" "+e.message);}
+      lines++;
+    }
+    studyCount++;
+    questions+=l.quiz.length;
+  }
+}
+lessons+=studyCount;
 const openingIds = new Set();
 const manifest=JSON.parse(fs.readFileSync('content/openings-index.json','utf8'));
 assert.deepEqual(manifest.filter(c=>c.free).map(c=>c.id),[82]);
@@ -68,8 +99,12 @@ if(fs.existsSync('data/puzzles.json')) {
     ids.add(id);positions.add(key);puzzles++;
   }
 }
-console.log(JSON.stringify({modules:fs.readdirSync('content').filter(f=>/^\d\d\.json$/.test(f)).length,lessons,lines,authoredQuestions:questions,openingCourses:openingIds.size,openingLessons,openingLines,puzzles}));
+console.log(JSON.stringify({modules:fs.readdirSync('content').filter(f=>/^\d\d\.json$/.test(f)).length+Object.keys(studies).length,lessons,lines,authoredQuestions:questions,openingCourses:openingIds.size,openingLessons,openingLines,puzzles}));
 if(errors.length){console.error(errors.join('\n'));process.exitCode=1;}
+if(!errors.length && puzzles>=10000 && process.env.VERCEL){
+  const {execFileSync}=await import("node:child_process");
+  execFileSync(process.execPath,["--import","tsx","--test","--test-name-pattern=academy","tests/chess.test.ts"],{stdio:"inherit"});
+}
 
 if(process.env.VERCEL_ENV==="production" && process.env.YOOMONEY_SIGNING_KEY){
   const {execFileSync}=await import("node:child_process");

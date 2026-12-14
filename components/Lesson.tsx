@@ -1,22 +1,24 @@
 "use client";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ArrowLeft, ChevronLeft, ChevronRight, RotateCcw, Repeat2, CheckCircle2 } from "lucide-react";
 import { Board } from "./Board";
 import { fromFen, lineFrom, playUci, side } from "@/lib/chess";
 import type { Lesson, GradeQuestion } from "@/lib/types";
 import Link from "next/link";
 
-export function Replay({fen,line,branches=[]}:{fen:string;line:string;branches?:string[]}) {
+export function Replay({fen,line,branches=[],startAt=0}:{fen:string;line:string;branches?:string[];startAt?:number}) {
   const [branch,setBranch]=useState(0);
-  const [at,setAt]=useState(0);
+  const [at,setAt]=useState(startAt);
   const [flipped,setFlip]=useState(false);
   const [variation,setVariation]=useState<string>();
-  const frames=lineFrom(fen,[line,...branches][branch]);
+  const current=[line,...branches][branch];
+  const frames=useMemo(()=>lineFrom(fen,current),[fen,current]);
   const frame=frames[at];
   const jump=(n:number)=>{setAt(Math.max(0,Math.min(frames.length-1,n)));setVariation(undefined);};
   return <div>
-    {branches.length>0&&<label className="field small">Линия<select value={branch} onChange={e=>{setBranch(+e.target.value);jump(0);}}>
+    {branches.length>0&&<label className="field small">Линия<select aria-label="Линия" value={branch} onChange={e=>{setBranch(+e.target.value);jump(startAt);}}>
       <option value="0">Основная</option>{branches.map((_,i)=><option key={i} value={i+1}>Вариант {i+1}</option>)}</select></label>}
+    {startAt>0&&<button type="button" className="plain gold" onClick={()=>jump(startAt)}>К позиции выбора · {side(frames[startAt].fen).toLowerCase()} ходят</button>}
     <Board fen={variation||frame.fen} flipped={flipped} marked={variation?undefined:frame.move} onMove={move=>{
       try{const b=fromFen(variation||frame.fen);playUci(b,move);setVariation(b.fen());return true;}catch{return false;}
     }}/>
@@ -89,7 +91,7 @@ function Exam({id,questions,next}:{id:string;questions:Q[];next:string|null}) {
     {error&&<p role="alert" className="bad">{error}</p>}
   </div>;
 }
-export default function LessonView({id,module,lesson,questions,next}:{id:string;module:string;lesson:Lesson;questions:Q[];next:string|null}) {
+export default function LessonView({id,module,lesson,questions,next}:{id:string;module:string;lesson:Omit<Lesson,"quiz">;questions:Q[];next:string|null}) {
   const [tab,setTab]=useState<"theory"|"test">("theory");
   return <section className="wrap subpage">
     <Link href={Number(id.slice(0,2))>=81?"/academy/openings/"+id.slice(0,2):"/academy"} className="back"><ArrowLeft size={15}/> {Number(id.slice(0,2))>=81?"Программа дебюта":"Программа академии"}</Link>
@@ -104,8 +106,8 @@ export default function LessonView({id,module,lesson,questions,next}:{id:string;
         <button className="button" onClick={()=>{setTab("test");window.scrollTo({top:0,behavior:"smooth"});}}><CheckCircle2 size={17}/> Перейти к тесту</button>
       </article>
       <aside className="panel lesson-example"><span className="kicker">РАЗБОР НА ДОСКЕ</span>
-        <Replay fen={lesson.fen} line={lesson.line} branches={lesson.branches}/>
-        <p>{lesson.note}</p>
+        <Replay fen={lesson.fen} line={lesson.line} branches={lesson.branches} startAt={lesson.ply}/>
+        <p>{lesson.ply!==undefined ? lesson.drill : lesson.note}</p>
         {lesson.source&&(lesson.url?<a className="gold" href={lesson.url} target="_blank" rel="noreferrer">{lesson.source}</a>:<p className="muted">{lesson.source}</p>)}
       </aside>
     </div>

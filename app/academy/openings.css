@@ -76,3 +76,18 @@
 .line-choices span {font-size:.8rem;color:#bbb}
 @media(max-width:760px){.course-steps,.variation-book {grid-template-columns:minmax(0,1fr)}.line-choices {max-height:205px}.course-step {padding:12px;gap:9px;font-size:.87rem}.course-outline .page-title h1 {font-size:2.45rem}.variation-book aside {padding:12px}}
 .opening-source {margin:-15px 0 26px;font-size:.88rem}.opening-source a {text-decoration:underline}
+
+.catalog-info {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:4px 16px;
+  margin:4px 0 16px;
+  color:var(--muted);
+  font-size:.9rem;
+  font-variant-numeric:tabular-nums;
+}
+.catalog-info label {display:inline-flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;color:inherit}
+.catalog-info input {width:17px;height:17px;accent-color:#fff;cursor:pointer;margin:0}
+.module-lessons a span {min-width:0;overflow-wrap:anywhere}

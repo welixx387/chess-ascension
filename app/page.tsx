@@ -24,7 +24,9 @@ function countLabel(value: number, labels: [string, string, string]) {
 }
 
 export default function Home() {
-  const lessons = catalog().reduce((count, module) => count + module.lessons.length, 0);
+  const modules = catalog();
+  const free = modules.flatMap(m=>m.lessons).filter(l=>l.free).length;
+  const lessons = modules.reduce((count, module) => count + module.lessons.length, 0);
   const puzzles = getPuzzles().length;
   const facts = [
     { count: lessons, label: countLabel(lessons, ["интерактивный урок", "интерактивных урока", "интерактивных уроков"]) },
@@ -89,7 +91,7 @@ export default function Home() {
           <Link href="/pricing" className="button secondary">Смотреть тарифы <ArrowRight size={17} aria-hidden/></Link>
         </div>
         <ul className="home-free-list">
-          <li>Первые 10 уроков основной программы</li>
+          <li>{free} {countLabel(free, ["урок", "урока", "уроков"])} основной программы</li>
           <li><Link href="/academy/openings/82">Дебютный курс «Испанская партия»</Link></li>
           <li>Диагностика и тактические задачи</li>
           <li>Анализ профиля, разбор партии и игра с движком</li>

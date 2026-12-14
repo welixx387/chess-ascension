@@ -1,7 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {fromFen,playUci,MATE,gameFromPgn,lineFrom} from "../lib/chess";
-import {catalog,getPuzzles,lessonExam,checkAnswer} from "../lib/catalog";
+import {catalog,getLesson,getPuzzles,lessonExam,checkAnswer} from "../lib/catalog";
 import {parseInfo,whiteValue,labelLoss} from "../lib/engine";
 import {diagnose,diagnostic} from "../lib/diagnostic";
 import {sameOrigin} from "../lib/http";
@@ -21,11 +21,20 @@ test("PGN loader rejects broken and empty games",()=>{
  assert.throws(()=>gameFromPgn("1. Qh7 *"));
  assert.equal(gameFromPgn("1. e4 e5 2. Nf3 Nc6 *").history().length,4);
 });
-test("academy exposes only first ten free lessons and quizzes have ten distinct prompts or boards",()=>{
+test("academy keeps premium lessons gated and grades every lesson",()=>{
  const modules=catalog();
  assert.equal(modules.length,30);
  const all=modules.flatMap(m=>m.lessons);
- assert.equal(all.filter(l=>l.free).length,10);
+ const premium=[2,6,11,16,21,26];
+ for(const m of modules) {
+   if(!premium.includes(m.id)) assert(m.lessons.length>0,m.title);
+   for(const l of m.lessons){
+     assert.equal(l.free,!premium.includes(m.id),l.id);
+     assert.equal(getLesson(l.id)?.free,l.free);
+   }
+ }
+ assert.equal(all.filter(l=>l.free).length,42);
+ assert.equal(getLesson("12-05"),null);
  assert(getPuzzles().length>=10000);
  for(const l of all){
   const q=lessonExam(l.id);

@@ -8,9 +8,15 @@ import { fromFen, lineFrom, playUci, uci } from "./chess";
 import type { Lesson, Module, Puzzle, GradeQuestion } from "./types";
 
 export const lessonId = (mod:number, nth:number) => String(mod).padStart(2,"0")+"-"+String(nth).padStart(2,"0");
+// Standalone public studies have their own module IDs. Never mark a premium
+// file free based on a matching module number.
+const studies:Record<number,Lesson[]> = JSON.parse(fs.readFileSync(
+  path.join(process.cwd(),"content","studies.json"),"utf8"));
+const isFree = (mod:number,nth:number) => (mod===1 && nth<=10) || Boolean(studies[mod]?.[nth-1]);
 const lessonsByModule = new Map<number,Lesson[]>();
 function readModule(mod:number):Lesson[] {
   if (!Number.isInteger(mod) || mod<1 || mod>names.length) return [];
+  if(studies[mod]) return studies[mod];
   const stored = lessonsByModule.get(mod);
   if(stored) return stored;
   const file=path.join(process.cwd(),"content",String(mod).padStart(2,"0")+".json");
@@ -20,7 +26,7 @@ function readModule(mod:number):Lesson[] {
 }
 export function catalog():Module[] {
   return names.map((title,i)=>({id:i+1,title,level:levelOf(i+1),lessons:readModule(i+1).map((value,j)=>({
-    id:lessonId(i+1,j+1),title:value.title,free:i===0 && j<10
+    id:lessonId(i+1,j+1),title:value.title,free:isFree(i+1,j+1)
   }))}));
 }
 export function getLesson(id:string) {
@@ -35,7 +41,7 @@ export function getLesson(id:string) {
     };
   }
   const lesson=readModule(mod)[nth-1];
-  return lesson ? {lesson,id,mod,nth,free:mod===1&&nth<=10, module:names[mod-1],next:readModule(mod)[nth]?lessonId(mod,nth+1):null} : null;
+  return lesson ? {lesson,id,mod,nth,free:isFree(mod,nth), module:names[mod-1],next:readModule(mod)[nth]?lessonId(mod,nth+1):null} : null;
 }
 let pool:Puzzle[]|undefined;
 export function getPuzzles() {
@@ -52,7 +58,27 @@ export function puzzleStart(p:Puzzle) {
   playUci(game,setup);
   return {game,moves};
 }
+// Only deterministic course questions are cached, never a learner's answers.
+const exams=new Map<string,GradeQuestion[]>();
 export function lessonExam(id:string):GradeQuestion[] {
+  const cached=exams.get(id);
+  if(cached) return cached;
+  const questions=buildExam(id);
+  if(questions.length) exams.set(id,questions);
+  return questions;
+}
+
+const groups=new Map<string,Puzzle[]>();
+function nearest(theme:string,rating:number) {
+  const key=theme+":"+rating;
+  const cached=groups.get(key);
+  if(cached) return cached;
+  const rows=getPuzzles().filter(p=>p.tags.includes(theme)&&p.line.includes(" "))
+    .sort((a,b)=>Math.abs(a.rating-rating)-Math.abs(b.rating-rating)).slice(0,260);
+  groups.set(key,rows);
+  return rows;
+}
+function buildExam(id:string):GradeQuestion[] {
   const item=getLesson(id);
   if(!item) return [];
   const lesson=item.lesson;
@@ -63,18 +89,17 @@ export function lessonExam(id:string):GradeQuestion[] {
   });
   const frames=lineFrom(lesson.fen,lesson.line);
   const exercise="openingExercise" in item?item.openingExercise:undefined;
-  const ply=exercise?.ply??0;
+  const ply=exercise?.ply??lesson.ply??0;
   const theoryPosition=fromFen(frames[ply].fen);
   const first=frames[ply+1];
   if(first) {
     const onlyMove=theoryPosition.moves().length===1;
     const final=fromFen(first.fen);
-    quiz.push({id:"model",prompt:exercise?.prompt??(onlyMove?"Сделай единственный легальный ход.":"Воспроизведи первый ход из разобранного примера."),fen:frames[ply].fen,answer:first.move,explanation:lesson.note,criterion:final.isCheckmate()?"mate":undefined});
+    quiz.push({id:"model",prompt:exercise?.prompt??(lesson.ply!==undefined ? "Воспроизведи ход основной линии из позиции выбора." : onlyMove?"Сделай единственный легальный ход.":"Воспроизведи первый ход из разобранного примера."),fen:frames[ply].fen,answer:first.move,explanation:lesson.note,criterion:final.isCheckmate()?"mate":undefined});
   }
   if(exercise) return quiz;
-  const themes=getPuzzles().filter(p=>p.tags.includes(lesson.theme) && p.line.split(" ").length>=2);
   const rating=[850,1050,1280,1450,1670,1850,2000][levelOf(item.mod)];
-  const nearby=themes.sort((a,b)=>Math.abs(a.rating-rating)-Math.abs(b.rating-rating)).slice(0,260);
+  const nearby=nearest(lesson.theme,rating);
   const wanted=Math.max(0,10-quiz.length);
   const offset=(item.mod*47 + item.nth*13)%Math.max(1,nearby.length);
   const picked=[...nearby.slice(offset),...nearby.slice(0,offset)].slice(0,wanted);
