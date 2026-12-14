@@ -74,6 +74,14 @@ if(errors.length){console.error(errors.join('\n'));process.exitCode=1;}
 if(process.env.VERCEL_ENV==="production" && process.env.YOOMONEY_SIGNING_KEY){
   const {execFileSync}=await import("node:child_process");
   execFileSync(process.execPath,["--import","tsx","--test","tests/yoomoney.test.ts","tests/npd-receipt.test.ts","tests/wallet-db.test.ts","tests/wallet-gateway.test.ts","tests/robokassa.test.ts","tests/robokassa-db.test.ts"],{stdio:"inherit"});
+  // Print only aggregate readiness. Seller details stay private until publication is approved.
+  const {sellerInfo,publicSellerInfo,walletConfigured,salesReady}=await import("../lib/yoomoney.ts");
+  const env=process.env;
+  const validSeller=Boolean(sellerInfo(env)),published=Boolean(publicSellerInfo(env));
+  const configured=walletConfigured(env),notices=env.YOOMONEY_NOTIFICATIONS==="live";
+  console.log("Payment checks",JSON.stringify({validSeller,published,configured,notices,sales:env.YOOMONEY_SALES==="live"}));
+  if(env.YOOMONEY_SALES==="live"&&(!salesReady(env)||!notices||env.ROBOKASSA_SALES==="live"))
+    throw Error("Incomplete or conflicting live YooMoney settings");
   const {callWallet}=await import("../lib/wallet-signature.ts");
   try{
     const config={url:process.env.SUPABASE_URL,key:process.env.SUPABASE_PUBLISHABLE_KEY};
