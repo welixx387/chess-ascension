@@ -81,7 +81,7 @@ function nearest(theme:string,rating:number) {
 function buildExam(id:string):GradeQuestion[] {
   const item=getLesson(id);
   if(!item) return [];
-  const lesson=item.lesson;
+  const lesson:Lesson=item.lesson;
   const quiz:GradeQuestion[]=lesson.quiz.map(([prompt,answer,wrongA,wrongB,explanation],n)=>{
     const options=[answer,wrongA,wrongB];
     const rotate=(item.mod+item.nth+n*2)%3;
