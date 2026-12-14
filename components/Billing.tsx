@@ -10,7 +10,7 @@ type Payment={
   receipt_sent_at:string|null;email?:string|null;credited_minor?:number|null;
 };
 type Report={
-  stats:{sales:number;pro:number;lifetime:number;revenue:number;received:number;refunds:number;receipts:number;total:number};
+  stats:{sales:number;pro:number;lifetime:number;revenue:number;received:number|null;refunds:number;receipts:number;total:number};
   transactions:Payment[];
   review:{operation:string;payment:string;gross:number;paid:string}[];
 };
@@ -33,17 +33,17 @@ function PaymentRow({item:p,admin=false,owner=false}:{item:Payment;admin?:boolea
   const paid=p.status==="succeeded";
   return <li className="wallet-row">
     <div><strong>{p.plan.toUpperCase()} · {money(p.amount_minor)}</strong>
-      <p>{dateTime(p.paid_at??p.created_at)} МСК · {p.provider_test?"Тест":p.wallet_method==="AC"?"Карта":p.wallet_method==="PC"?"ЮMoney":"Перевод"}</p>
+      <p>{dateTime(p.paid_at??p.created_at)} МСК · {p.provider_test?"Тест":p.wallet_method==="RK"?"Robokassa":p.wallet_method==="AC"?"Карта":p.wallet_method==="PC"?"ЮMoney":"Перевод"}</p>
       <small>Заказ {p.id}</small>
-      {admin && p.provider_id && <small>Операция {p.provider_id} · зачислено {money(p.credited_minor??p.amount_minor)}</small>}
+      {admin && p.provider_id && <small>Операция {p.provider_id}{p.credited_minor!=null?" · зачислено "+money(p.credited_minor):""}</small>}
     </div>
     <div className="wallet-state">
       <strong>{states[p.status]??"На проверке"}</strong>
       {p.status==="pending"&&!admin&&<Link href={"/billing/return?order="+p.id}>Проверить статус</Link>}
       {paid && p.wallet_method && (p.receipt_url?<a target="_blank" rel="noreferrer" href={p.receipt_url}>Чек ФНС ↗</a>:
-        <span>{p.receipt_sent_at?"Чек отправлен":admin?"Выдать чек":"Чек готовится"}</span>)}
+        <span>{p.wallet_method==="RK"?(admin?"Чек НПД · сверить в Robokassa":"Чек НПД · проверь почту"):p.receipt_sent_at?"Чек отправлен":admin?"Выдать чек":"Чек готовится"}</span>)}
     </div>
-    {admin && owner && p.email && <details>
+    {admin && owner && p.wallet_method!=="RK" && p.email && <details>
       <summary>Выдать чек через «Мой налог»</summary>
       <p>Оформи чек за доступ {p.plan.toUpperCase()} на {money(p.amount_minor)} и отправь покупателю на {p.email}. Проверь сумму, ИНН и дату. Прикрепи ссылку из приложения.</p>
       <form className="stack" action={publishReceipt}>
@@ -68,7 +68,7 @@ export async function PaymentHistory({account,page}:{account:Account;page:number
     <p>{account.owner?"Владелец · постоянный доступ":account.plan==="lifetime"?"LIFETIME · без ограничения срока":
       account.plan==="pro"?"PRO"+(account.proUntil?" до "+dateTime(account.proUntil)+" МСК":"")+" · без автопродления":"FREE · бесплатный доступ"}</p>
     {error?<p role="alert">Не удалось загрузить платежи. Обнови страницу.</p>:data?.length?
-      <ul>{data.map(p=><PaymentRow key={p.id} item={p}/>)}</ul>:<p>{page===1?"Платежей пока нет. После покупки здесь появятся сумма, статус и чек.":"На этой странице нет платежей."}</p>}
+      <ul>{data.map(p=><PaymentRow key={p.id} item={p}/>)}</ul>:<p>{page===1?"Платежей пока нет. После покупки здесь появятся сумма и статус.":"На этой странице нет платежей."}</p>}
     <Pages page={page} total={count??0}/>
     <div className="row"><Link href="/billing/manual">Заявки по СБП</Link><Link href="/legal">Условия и возвраты</Link></div>
   </section>;
@@ -82,11 +82,11 @@ export async function Sales({account,page,notice}:{account:Account;page:number;n
     <h2 id="sales-heading">Продажи за всё время</h2>
     <p>Без тестовых операций и возвращённых покупок. Суммы в рублях, время московское.</p>
     <dl>{[["Оплачено",s.sales],["PRO / LIFETIME",s.pro+" / "+s.lifetime],["Выручка",money(s.revenue)],
-      ["После комиссий",money(s.received)],["Возвращено",money(s.refunds)],["Чеки к выдаче",s.receipts]].map(([label,value])=>
+      ["После комиссий",s.received==null?"Сверить у провайдера":money(s.received)],["Возвращено",money(s.refunds)],["Чеки вручную",s.receipts]].map(([label,value])=>
         <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
     {notice&&<p role="status">{notice==="ok"?"Ссылка добавлена в кабинет.":notice==="invalid"?"Проверь ссылку, ИНН и подтверждение отправки.":"Не удалось записать чек. Проверь заказ и уникальность ссылки."}</p>}
     {review.length>0&&<details open><summary>Сверить вручную · последние 25 расхождений</summary>
-      <p>Доступ по этим операциям не выдавался. Проверь зачисления в кошельке, свяжись с покупателем и при необходимости оформи возврат.</p>
+      <p>Доступ по этим операциям не выдавался. Проверь зачисления у провайдера, свяжись с покупателем и при необходимости оформи возврат.</p>
       {review.map(r=><p key={r.operation}>{dateTime(r.paid)} · {money(r.gross)} · операция {r.operation} · заказ {r.payment}</p>)}
     </details>}
     <h3>Транзакции · {s.total}</h3>
