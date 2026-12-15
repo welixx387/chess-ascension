@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, ChartNoAxesCombined, CircleUserRound, Crosshair } from "lucide-react";
+import { BookOpen, ChartNoAxesCombined, CircleUserRound, Swords, Crosshair } from "lucide-react";
 
 const sections = [
   { href: "/academy", label: "Академия", Icon: BookOpen },
   { href: "/training", label: "Тренировка", Icon: Crosshair },
+  { href: "/play", label: "Играть", Icon: Swords },
   { href: "/analysis", label: "Анализ", Icon: ChartNoAxesCombined },
 ] as const;
 

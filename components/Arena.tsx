@@ -1,205 +1,338 @@
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { ChevronRight, Lightbulb, RotateCcw, Target, Timer, Flame, Repeat2 } from "lucide-react";
-import { useSearchParams } from "next/navigation";
-import dynamic from "next/dynamic";
-import { difficulties, trainingOptions } from "@/lib/training";
-import {playLine} from "./Diagrams";
+import {useEffect,useMemo,useRef,useState} from "react";
+import {ArrowRight,ArrowUpRight,CalendarDays,Check,ChevronRight,Clock3,Flame,Lightbulb,Repeat2,RotateCcw,Volume2,VolumeX,X} from "lucide-react";
+import {useSearchParams} from "next/navigation";
+import {difficulties,trainingOptions} from "@/lib/training";
+import {climb,modes,pickMode,reviewTheme,streak,type Attempt,type Puzzle,type Mode} from "@/lib/round";
+import {THEMES} from "@/lib/levels";
+import {fromFen,playUci,side} from "@/lib/chess";
+import {Mini,playLine} from "./Diagrams";
 import {LineCheck} from "./LineCheck";
-import { THEMES } from "@/lib/levels";
-import { fromFen, playUci, side } from "@/lib/chess";
-const loadBoard = () => import("./Board").then(module => module.Board);
-const Board = dynamic(loadBoard, {
-  loading: () => <div role="status" className="board-placeholder">Открываем доску…</div>,
-});
+import {ModeArt,Metal} from "./ModeArt";
+import {Board} from "./Board";
+import Demo from "./Demo";
+import Memory from "./Memory";
 
-export function TrainingFromUrl() {
-  const query = useSearchParams();
-  const single = (key:string) => {
-    const values = query.getAll(key);
-    return values.length === 1 ? values[0] : undefined;
-  };
-  const initial = trainingOptions({rating: single("rating"), tag: single("tag"), daily: single("daily")});
-  return <Arena key={JSON.stringify(initial)} initial={initial}/>;
+export function TrainingFromUrl(){
+ const query=useSearchParams();
+ const single=(key:string)=>query.getAll(key).length===1?query.get(key)??undefined:undefined;
+ const initial=trainingOptions({rating:single("rating"),tag:single("tag"),daily:single("daily")});
+ const mode=initial.daily?"daily":pickMode(single("mode")??null);
+ return <Arena key={JSON.stringify([initial,mode])} initial={initial} first={mode}/>;
+}
+const formatTime=(s:number)=>Math.floor(s/60)+":"+String(s%60).padStart(2,"0");
+const label=(m:Mode)=>modes.find(x=>x.id===m)!;
+const delay=480;
+export default function Arena({initial,first}:{initial:ReturnType<typeof trainingOptions>;first:Mode}){
+ const [mode,setMode]=useState(first);
+ const [tag,setTag]=useState(initial.tag);
+ const [rating,setRating]=useState(initial.rating);
+ const [length,setLength]=useState(5);
+ const [level,setLevel]=useState(rating);
+ const [puzzle,setPuzzle]=useState<Puzzle>();
+ const [state,setState]=useState<"ready"|"solved"|"failed"|"revealed">("ready");
+ const [fen,setFen]=useState("");
+ const [step,setStep]=useState(0);
+ const [feedback,setFeedback]=useState("");
+ const [error,setError]=useState("");
+ const [sync,setSync]=useState("");
+ const [hinted,setHinted]=useState(false);
+ const [marked,setMarked]=useState("");
+ const [flipped,setFlip]=useState(false);
+ const [played,setPlayed]=useState<string[]>([]);
+ const [busy,setBusy]=useState(false);
+ const [waiting,wait]=useState(false);
+ const [history,record]=useState<Attempt[]>([]);
+ const [visit,updateVisit]=useState({attempts:0,clean:0,best:0});
+ const [ended,setEnded]=useState(false);
+ const [seconds,setSeconds]=useState(180);
+ const [replay,setReplay]=useState<number|null>(null);
+ const [auto,animate]=useState(false);
+ const [miss,mistake]=useState<{fen:string;move:string}>();
+ const [retry,repeat]=useState<number|null>(null);
+ const [rapid,setRapid]=useState(true);
+ const [sound,setSound]=useState(false);
+ const [run,setRun]=useState(0);
+ const recent=useRef<string[]>([]);
+ const audio=useRef<AudioContext|null>(null);
+ const begin=useRef(0),deadline=useRef(0),sequence=useRef(0);
+ const busyRef=useRef(false);
+ const stage=useRef<HTMLDivElement>(null);
+ const reply=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
+ const daily=mode==="daily",ladder=mode==="ladder",rush=mode==="rush",survival=mode==="survival";
+ const limit=daily?1:ladder?5:mode==="practice"?length:0;
+ const score=history.filter(h=>h.clean).length;
+ const count=history.length;
+ const chain=streak(history);
+ const focus=ended&&reviewTheme(history);
+ const title=label(mode);
+ const solution=useMemo(()=>{
+   if(!puzzle||state==="ready")return [];
+   return playLine(puzzle.fen,state==="solved"&&puzzle.moves.length===1?played:puzzle.moves);
+ },[puzzle,state,played]);
+ const frame=solution[replay??solution.length-1];
+ function showStep(index:number){
+   const next=solution[index];if(!next)return;
+   setReplay(index);setFen(next.fen);setMarked(next.move);
+ }
+ useEffect(()=>{
+   if(!auto||busy||replay===null||replay>=solution.length-1){animate(false);return}
+   const timer=setTimeout(()=>showStep(replay+1),1700);
+   return ()=>clearTimeout(timer);
+ },[auto,replay,solution,busy]);
+ useEffect(()=>()=>{clearTimeout(reply.current);sequence.current++;void audio.current?.close();audio.current=null},[]);
+ function tone(notes:number[],force=false){
+   if(!sound&&!force)return;
+   try{
+     const ctx=audio.current??=new AudioContext();
+     if(ctx.state==="suspended")void ctx.resume().catch(()=>{});
+     notes.forEach((hz,i)=>{
+       const osc=ctx.createOscillator(),gain=ctx.createGain(),t=ctx.currentTime+i*.09;
+       osc.frequency.value=hz;
+       gain.gain.setValueAtTime(.035,t);
+       gain.gain.exponentialRampToValueAtTime(.0001,t+.22);
+       osc.connect(gain);gain.connect(ctx.destination);
+       osc.start(t);osc.stop(t+.23);
+     });
+   }catch{/* Training always works silently. */}
+ }
+ function cancelReply(){clearTimeout(reply.current);wait(false)}
+ function select(next:Mode){
+   if(busy)return;
+   sequence.current++;cancelReply();deadline.current=0;
+   setMode(next);record([]);setEnded(false);setPuzzle(undefined);setError("");setSync("");repeat(null);animate(false);
+ }
+ function focusStage(){requestAnimationFrame(()=>stage.current?.scrollIntoView({block:"start",behavior:"instant"}))}
+ async function load(fresh=false){
+   if(busyRef.current)return;
+   busyRef.current=true;
+   const token=++sequence.current;
+   setBusy(true);setError("");animate(false);
+   const target=fresh?rating:level;
+   try{
+     const qs=new URLSearchParams({tag:daily?"":tag,rating:String(daily?1200:target),exclude:daily?"":recent.current.join(","),daily:daily?"1":"0"});
+     const r=await fetch("/api/puzzles?"+qs,{signal:AbortSignal.timeout(20000)});
+     const data=await r.json();
+     if(token!==sequence.current||(!fresh&&deadline.current&&Date.now()>=deadline.current))return;
+     if(!r.ok)throw Error(data.error);
+     const x=data as Puzzle;
+     if(fresh){
+       record([]);setEnded(false);repeat(null);setLevel(rating);
+       deadline.current=rush?Date.now()+180000:0;setSeconds(180);setRun(n=>n+1);
+     }
+     setFeedback("");mistake(undefined);setReplay(null);setSync("");setPuzzle(x);setFen(x.fen);setStep(0);
+     setState("ready");setHinted(false);setPlayed([]);setMarked("");setFlip(side(x.fen)==="Чёрные");
+     recent.current=[x.id,...recent.current].slice(0,40);
+     begin.current=Date.now();focusStage();
+   }catch(e){if(token===sequence.current)setError(e instanceof Error&&/[А-Яа-я]/.test(e.message)?e.message:"Не удалось открыть задачу. Попробуй ещё раз.")}
+   finally{busyRef.current=false;if(token===sequence.current)setBusy(false)}
+ }
+ useEffect(()=>{
+   if(!rush||ended||!deadline.current)return;
+   const timer=setInterval(()=>{
+     const left=Math.max(0,Math.ceil((deadline.current-Date.now())/1000));
+     setSeconds(left);
+     if(!left){cancelReply();setFeedback("");setEnded(true);clearInterval(timer)}
+   },200);
+   return ()=>clearInterval(timer);
+ },[run,rush,ended]);
+ useEffect(()=>{
+   if(!rush||!rapid||ended||state!=="solved"||busy||error||auto||replay!==null||!puzzle)return;
+   const timer=setTimeout(()=>void load(),1100);
+   return ()=>clearTimeout(timer);
+ },[rush,rapid,ended,state,busy,error,auto,replay,puzzle]);
+ async function save(list:string[],hint:boolean,solved:boolean){
+   if(!puzzle)return;
+   const token=sequence.current,clean=solved&&!hint;
+   const elapsed=Math.min(3600,Math.floor((Date.now()-begin.current)/1000));
+   record(rows=>[...rows,{puzzle,clean,elapsed,solved}]);
+   updateVisit(v=>({attempts:v.attempts+1,clean:v.clean+Number(clean),best:Math.max(v.best,clean?chain.current+1:0)}));
+   if(ladder)setLevel(climb(level,clean));
+   if((limit&&count+1>=limit)||(survival&&!solved))setEnded(true);
+   setSync("");
+   try{
+     const r=await fetch("/api/puzzles",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:puzzle.id,played:list,hint,seconds:elapsed})});
+     if(token!==sequence.current)return;
+     if(r.status===409)setSync("Задача уже учтена сегодня или была выдана в другой день.");
+     else if(!r.ok)setSync("Не удалось сохранить результат в кабинете.");
+     else if(!(await r.json()).saved&&token===sequence.current)setSync("Результат виден только в этой серии.");
+   }catch{if(token===sequence.current)setSync("Не удалось сохранить результат в кабинете.")}
+ }
+ function move(value:string){
+   if(!puzzle||ended||state!=="ready"||busy||waiting||(deadline.current&&Date.now()>=deadline.current))return false;
+   const game=fromFen(fen),m=playUci(game,value);
+   if(value!==puzzle.moves[step]&&!(step===0&&puzzle.tags.includes("mateIn1")&&game.isCheckmate())){
+     mistake({fen,move:value});setHinted(true);tone([196,146]);
+     if(survival){
+       setState("failed");void save([...played,value],true,false);
+       setFen(puzzle.fen);setReplay(0);setMarked("");
+     }
+     setFeedback(m.san+" не совпадает с решением. "+(survival?"Посмотри продолжение на доске.":"Проверь шахи, взятия и угрозы."));
+     return false;
+   }
+   const list=[...played,value];
+   setPlayed(list);setFen(game.fen());setMarked(value);setStep(step+1);
+   if(step+1===puzzle.moves.length){
+     setState("solved");tone([523,659,784]);
+     setFeedback("Линия решена. "+puzzle.tags.filter(t=>THEMES[t]).slice(0,3).map(t=>THEMES[t]).join(" · "));
+     void save(list,hinted,true);
+   }else{
+     wait(true);tone([440]);setFeedback(m.san+" · Найдено. Теперь ответ соперника.");
+     const last=puzzle.moves[step+1];
+     const answer=playUci(game,last);
+     reply.current=setTimeout(()=>{
+       wait(false);setMarked(last);setFen(game.fen());setStep(step+2);
+       setFeedback("Соперник сыграл "+answer.san+". Найди продолжение.");
+     },delay);
+   }
+   return true;
+ }
+ function reveal(){
+   if(!puzzle||ended||busy||waiting||state!=="ready")return;
+   const g=fromFen(puzzle.fen);
+   const sans=puzzle.moves.map(m=>playUci(g,m).san);
+   setFeedback("Линия из базы · "+sans.join(" "));
+   setFen(g.fen());setMarked(puzzle.moves.at(-1)||"");setState("revealed");void save([],true,false);
+ }
+ const soundButton=<button className="arena-icon" aria-label="Звук ходов" title="Звук ходов" aria-pressed={sound} onClick={()=>{if(!sound)tone([523,784],true);setSound(!sound)}}>{sound?<Volume2 size={18}/>:<VolumeX size={18}/>}</button>;
+ const stats=<div className="training-stats">
+   <div><strong>{score}</strong><span>без ошибок</span></div>
+   <div><strong>{count?Math.round(score*100/count)+"%":"—"}</strong><span>точность</span></div>
+   <div><strong>{ended?chain.best:chain.current}</strong><span>{ended?"рекорд серии":"подряд"}</span></div>
+ </div>;
+ if(!puzzle)return <div ref={stage} className="arena-stage">
+   <Metal/>
+   <div className="arena-lobby">
+    <div className="arena-setup">
+     <div className="arena-top"><span className="arena-label">Тренировки</span>
+      <button className="daily-pick" aria-pressed={daily} onClick={()=>select(daily?"practice":"daily")} disabled={busy}><CalendarDays size={16}/> Задача дня</button>
+     </div>
+     <h1>Тактическая <em>арена</em></h1>
+     <div className="arena-modes">{modes.slice(0,4).map(m=>
+      <button key={m.id} disabled={busy} aria-pressed={mode===m.id} onClick={()=>select(m.id)} className="mode-tile">
+       <ModeArt mode={m.id}/><span><b>{m.title}</b><small aria-hidden="true">{m.detail}</small></span><i>{mode===m.id&&<Check size={12}/>}</i>
+      </button>)}</div>
+     <p className="mode-copy" key={mode}>{title.copy}</p>
+     {!daily&&<div className="arena-fields">
+      <label>Мотив<select value={tag} disabled={busy} onChange={e=>setTag(e.target.value)}><option value="">Все мотивы</option>{Object.entries(THEMES).map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label>
+      <label>Сложность<select value={rating} disabled={busy} onChange={e=>setRating(+e.target.value)}>{difficulties.map(x=><option key={x}>{x}</option>)}</select></label>
+     </div>}
+     {mode==="practice"&&<div className="arena-length"><span>Задач в серии</span>{[3,5,10,0].map(n=><button key={n} aria-label={n?String(n):"Без ограничения"} aria-pressed={n===length} disabled={busy} onClick={()=>setLength(n)}>{n||"∞"}</button>)}</div>}
+     <div className="arena-actions"><button className="button arena-go" aria-label="Начать" disabled={busy} onClick={()=>void load(true)}>{busy?"Загрузка…":"Начать"} <ArrowRight size={19}/></button>{soundButton}</div>
+     {error&&<p role="alert" className="arena-error">{error}</p>}
+     {visit.attempts>0&&<div className="arena-visit">
+      <small>За этот сеанс</small>
+      <div className="training-stats">
+       <div><strong>{visit.attempts}</strong><span>задач</span></div>
+       <div><strong>{visit.clean}</strong><span>без ошибок</span></div>
+       <div><strong>{visit.best}</strong><span>подряд</span></div>
+      </div>
+     </div>}
+    </div>
+    <div className="arena-warm"><Demo practice/></div>
+   </div>
+   <Memory/>
+ </div>;
+ const progress=ended?count:count+(state==="ready"?1:0);
+ const reviewing=retry!==null;
+ const reset=()=>{select(mode);focusStage()};
+ return <div ref={stage} className="arena-stage">
+  <header className="arena-run-head">
+   <div><button aria-label="Вернуться к выбору режима" onClick={reset} disabled={busy} className="arena-icon"><X size={19}/></button><h1>{reviewing?"Повтор":title.title}</h1></div>
+   <div>{rush?<strong className="arena-time" data-low={seconds<=20}><Clock3 size={18}/>{formatTime(seconds)}</strong>:
+    <span>{ended?"Итог серии":"Задача "+progress+(limit?" / "+limit:"")}</span>}
+    {!ended&&<span className="arena-streak"><Flame size={17}/>{chain.current}</span>}{soundButton}</div>
+  </header>
+  {rush&&<div className="arena-timer"><i style={{width:seconds/1.8+"%"}}/></div>}
+  {reviewing?<Retry key={retry} puzzle={history[retry].puzzle} back={()=>{repeat(null);focusStage()}}/>:
+  <div className="arena-round">
+   <div className="arena-main">
+    <div className="arena-board-top">
+      <span><i data-black={side(fen)==="Чёрные"}/>{state==="ready"&&!ended?waiting?"Ответ соперника":side(fen)+" ходят":replay!==null?"Ход "+replay+" из "+puzzle.moves.length:state==="solved"?"Задача решена":"Разбор"}</span>
+      <span>{puzzle.rating} <button className="arena-icon" title="Перевернуть доску" onClick={()=>setFlip(x=>!x)}><Repeat2 size={17}/></button></span>
+    </div>
+    <div className="arena-board" data-outcome={state} data-wrong={!!miss&&state==="ready"&&feedback.includes("не совпадает")}>
+     <Board flat theme="silver" guide={frame} key={puzzle.id} fen={fen} flipped={flipped} marked={marked} onMove={state==="ready"&&!ended&&!busy&&!waiting?move:undefined}/>
+    </div>
+    {frame&&<div className="board-tools">
+     <button className="plain" disabled={busy||replay===0} onClick={()=>{animate(false);showStep(0)}}>В начало</button>
+     <button className="plain" disabled={busy||replay===0} onClick={()=>{animate(false);showStep((replay??solution.length-1)-1)}}>← Назад</button>
+     <button className="plain" disabled={busy||replay===null||replay===solution.length-1} onClick={()=>{animate(false);showStep((replay??0)+1)}}>Вперёд →</button>
+    </div>}
+    {frame&&<div className="arena-replay">
+     <button className="plain" disabled={busy} onClick={()=>{
+       if(!auto&&(replay===null||replay===solution.length-1))showStep(0);animate(!auto);
+     }}>{auto?"Пауза":"▶ Воспроизвести решение"}</button>
+     <div className="move-list">{solution.slice(1).map((f,i)=><button key={i} className={frame===f?"selected":""} onClick={()=>{animate(false);showStep(i+1)}}>{f.san}</button>)}</div>
+    </div>}
+   </div>
+   <aside className="arena-desk">
+    {!!limit&&<div className="arena-track">{Array.from({length:limit},(_,i)=><i key={i} data-result={history[i]?history[i].clean?"won":"learn":i===count?"current":""}/>)}</div>}
+    <div className="arena-brief" key={puzzle.id+state}>
+     <span className="arena-label">{ended?"Итог серии":tag&&!daily?THEMES[tag]:daily?"Задача дня":"Тактика"}</span>
+     <h2>{ended?(rush&&seconds===0?"Время вышло":survival&&state==="failed"?"Серия прервана":score===count&&count>0?"Без ошибок!":"Серия завершена"):state==="solved"?hinted?"Решение найдено":chain.current>=2?chain.current+" подряд!":"Точно!":state==="revealed"?"Разбор решения":step?"Продолжай":"Найди лучший ход"}</h2>
+     <p role="status" className={state==="solved"?"arena-good":feedback.includes("не совпадает")?"arena-error":""}>{feedback||(!ended?"Проверь шахи и взятия. Какой ответ останется у соперника?":"Завершено задач — "+count)}</p>
+     {ended&&count>0&&<p>Решено без помощи — {score} из {count}. Время на завершённые задачи · {formatTime(history.reduce((total,row)=>total+row.elapsed,0))}</p>}
+     {ladder&&!ended&&state!=="ready"&&<p>Следующая ступень · {level}</p>}
+    </div>
+    <div className="arena-buttons">
+     {ended?<button className="button arena-go" disabled={busy} onClick={()=>daily?reset():void load(true)}><RotateCcw size={17}/>{daily?"К режимам":"Новая серия"}</button>:
+      <>
+       {state==="ready"&&<>
+        {!survival&&<button className="button secondary small" disabled={busy||waiting} onClick={()=>{setMarked(puzzle.moves[step].slice(0,2));setHinted(true);setFeedback("Начни с фигуры на подсвеченном поле.")}}><Lightbulb size={17}/> Подсказка</button>}
+        <button className="button secondary small" disabled={busy||waiting} onClick={reveal}>Решение</button>
+       </>}
+       {!daily&&<button className={state==="ready"?"plain arena-next":"button arena-go"} aria-label={state==="ready"&&!(survival||ladder)?"Пропустить":"Следующая"} disabled={busy||waiting||((survival||ladder)&&state==="ready")} onClick={()=>void load()}>{busy?"Загрузка…":state==="ready"&&!(survival||ladder)?"Пропустить":"Следующая"} <ChevronRight size={17}/></button>}
+      </>}
+    </div>
+    {rush&&!ended&&<label className="arena-auto"><input type="checkbox" checked={rapid} onChange={e=>setRapid(e.target.checked)}/> Автопереход после решения</label>}
+    {error&&<p role="alert" className="arena-error">{error}</p>}
+    {stats}
+    {sync&&<small>{sync}</small>}
+    {focus&&<button className="arena-focus" disabled={busy} onClick={()=>{
+      select("practice");setLength(3);setTag(focus);focusStage();
+    }}><span><small>Закрепить тему · 3 задачи</small><b>{THEMES[focus]}</b></span><ArrowRight size={18}/></button>}
+    {frame&&<div className="arena-tip"><b>{frame.san} {frame.title}</b><p>{frame.text}</p>
+      {puzzle.tags.filter(t=>motifs[t]).slice(0,2).map(t=><p key={t}><b>{THEMES[t]}</b> · {motifs[t]}</p>)}
+    </div>}
+    {miss&&<LineCheck key={miss.fen+miss.move} fen={miss.fen} move={miss.move} flip={flipped}/>}
+    {count>0&&!ended&&!daily&&<button className="plain arena-finish" disabled={busy||waiting} onClick={()=>{setEnded(true);animate(false);if(state==="ready")setFeedback("")}}>Завершить серию</button>}
+    {ended&&count>0&&<div className="arena-history">
+     <h3>Повторить позиции</h3><p>Повтор не расходует лимит и не влияет на результат.</p>
+     {history.map((h,i)=><button key={i} disabled={busy} onClick={()=>{animate(false);repeat(i);focusStage()}}>
+       <Mini fen={h.puzzle.fen} line="" flip={side(h.puzzle.fen)==="Чёрные"}/>
+       <span><b>№ {i+1} · {h.puzzle.rating}</b><small>{h.clean?"Без ошибок":h.solved?"С помощью":"На повторение"} · {formatTime(h.elapsed)}</small></span><RotateCcw size={15}/>
+     </button>)}
+    </div>}
+    <a className="arena-source" href={"https://lichess.org/training/"+puzzle.id} target="_blank" rel="noreferrer">Lichess · {puzzle.id} <ArrowUpRight size={13}/></a>
+   </aside>
+  </div>}
+  {!reviewing&&<div className="arena-other">{modes.filter(m=>m.id!==mode).map(m=><button key={m.id} disabled={busy} onClick={()=>{select(m.id);focusStage()}}>{m.title}</button>)}</div>}
+ </div>
 }
 
-type Puzzle={id:string;fen:string;moves:string[];rating:number;tags:string[];url:string};
-const MODES=[
-  {id:"practice",title:"По мотивам",icon:Target},
-  {id:"rush",title:"На время",icon:Timer},
-  {id:"survival",title:"До ошибки",icon:Flame}
-] as const;
-type Mode=typeof MODES[number]["id"];
-export default function Arena({initial}:{initial:ReturnType<typeof trainingOptions>}) {
-  const [puzzle,setPuzzle]=useState<Puzzle>();
-  const [fen,setFen]=useState("");
-  const [step,setStep]=useState(0);
-  const [rating,setRating]=useState(initial.rating);
-  const [tag,setTag]=useState(initial.tag);
-  const [mode,setMode]=useState<Mode>("practice");
-  const [error,setError]=useState("");
-  const [feedback,setFeedback]=useState("");
-  const [busy,setBusy]=useState(false);
-  const [state,setState]=useState<"ready"|"solved"|"failed"|"revealed">("ready");
-  const [hinted,setHinted]=useState(false);
-  const [seconds,setSeconds]=useState<number|null>(null);
-  const [score,setScore]=useState(0);
-  const [played,setPlayed]=useState<string[]>([]);
-  const [marked,setMarked]=useState("");
-  const [flipped,setFlip]=useState(false);
-  const [stats,setStats]=useState({attempts:0,correct:0});
-  const [ended,setEnded]=useState(false);
-  const [daily,setDaily]=useState(initial.daily);
-  const [sync,setSync]=useState("");
-  const [replay,setReplay]=useState<number|null>(null);
-  const [auto,animate]=useState(false);
-  const [miss,mistake]=useState<{fen:string;move:string}>();
-  const solution=useMemo(()=>{
-    if(!puzzle||state==="ready")return [];
-    return playLine(puzzle.fen,state==="solved"&&puzzle.moves.length===1?played:puzzle.moves);
-  },[puzzle,state,played]);
-  const frame=solution[replay??solution.length-1];
-  useEffect(()=>{
-    if(!auto||!puzzle||busy||replay===null||replay>=puzzle.moves.length){animate(false);return}
-    const timer=setTimeout(()=>showStep(replay+1),1850);
-    return ()=>clearTimeout(timer);
-  },[auto,replay,puzzle,busy]);
-  const [run,setRun]=useState(0);
-  const recent=useRef<string[]>([]);
-  const begin=useRef(Date.now());
-  const deadline=useRef(0);
-  const sequence=useRef(0);
-  const busyRef=useRef(false);
-  async function load(nextTag=tag,nextRating=rating,isDaily=daily,newSeries=false) {
-    if(busyRef.current)return;
-    busyRef.current=true;
-    const token=++sequence.current;animate(false);
-    setBusy(true);setError("");setFeedback("");
-    try{
-      const qs=new URLSearchParams({tag:nextTag,rating:String(nextRating),exclude:isDaily?"":recent.current.join(","),daily:isDaily?"1":"0"});
-      const r=await fetch("/api/puzzles?"+qs,{signal:AbortSignal.timeout(20000)});
-      const p=await r.json();
-      if(token!==sequence.current || (deadline.current && Date.now() >= deadline.current))return;
-      if(!r.ok)throw Error(p.error);
-      const x=p as Puzzle;
-      if(newSeries){
-        setScore(0);setStats({attempts:0,correct:0});setEnded(false);setSync("");
-        if(mode==="rush"){deadline.current=Date.now()+180000;setSeconds(180);setRun(n=>n+1);}
-      }
-      mistake(undefined);animate(false);setReplay(null);setSync("");setPuzzle(x);setFen(x.fen);setStep(0);setState("ready");setHinted(false);setPlayed([]);setMarked("");setFlip(side(x.fen)==="Чёрные");
-      recent.current=[x.id,...recent.current].slice(0,40);
-      begin.current=Date.now();
-    }catch(e){if(token===sequence.current)setError(e instanceof Error && /[А-Яа-я]/.test(e.message) ? e.message : "Не удалось загрузить задачу. Проверь соединение и попробуй ещё раз.");}
-    finally{busyRef.current=false;if(token===sequence.current)setBusy(false);}
-  }
-  useEffect(()=>{
-    if(!deadline.current)return;
-    const interval=setInterval(()=>{
-      const left=Math.max(0,Math.ceil((deadline.current-Date.now())/1000));
-      setSeconds(left);
-      if(!left){setEnded(true);clearInterval(interval);}
-    },200);
-    return ()=>clearInterval(interval);
-  },[mode,run]); // timer starts with a new run
-  function select(m:Mode,isDaily=false){
-    sequence.current++;deadline.current=0;setSeconds(null);setStats({attempts:0,correct:0});setFeedback("");setError("");setSync("");setReplay(null);setMode(m);setDaily(isDaily);setEnded(false);setScore(0);setPuzzle(undefined);
-  }
-  function start(){
-    deadline.current=0;
-    void loadBoard().catch(() => undefined);
-    void load(daily?"":tag,daily?1200:rating,daily,true);
-  }
-  async function save(list:string[],hint:boolean,solved:boolean) {
-    if(!puzzle)return;
-    const token=sequence.current;
-    setSync("");
-    setStats(s=>({attempts:s.attempts+1,correct:s.correct+Number(solved&&!hint)}));
-    try {
-      const r=await fetch("/api/puzzles",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:puzzle.id,played:list,hint,seconds:Math.min(3600,Math.floor((Date.now()-begin.current)/1000))})});
-      if(token!==sequence.current)return;
-      if(r.status===409)setSync("Попытка не записана. Задача уже учтена сегодня или была выдана в другой день.");
-      else if(!r.ok)setSync("Не удалось сохранить результат в кабинете.");
-      else if(!(await r.json()).saved && token===sequence.current)setSync("Результат виден только в этой серии.");
-    } catch {if(token===sequence.current)setSync("Не удалось сохранить результат в кабинете.");}
-  }
-  function move(value:string) {
-    if(!puzzle||ended||state!=="ready"||busy||(deadline.current>0 && Date.now()>=deadline.current))return false;
-    const game=fromFen(fen);
-    const m=playUci(game,value);
-    if(value!==puzzle.moves[step]&&!(step===0&&puzzle.tags.includes("mateIn1")&&game.isCheckmate())){
-      mistake({fen,move:value});
-      if(mode==="survival"){setState("failed");void save([...played,value],true,false);setEnded(true);}
-      else{setHinted(true);}
-      setFeedback(m.san+" не совпадает с линией задачи. "+(mode==="survival"?"Серия закончилась.":"Проверь форсирующие ходы и ответ соперника."));
-      return false;
+function Retry({puzzle,back}:{puzzle:Puzzle;back:()=>void}){
+ const [step,advance]=useState(0),[fen,position]=useState(puzzle.fen);
+ const [note,say]=useState("Повтори комбинацию по памяти.");
+ const done=step>=puzzle.moves.length;
+ const [flip,turn]=useState(side(puzzle.fen)==="Чёрные");
+ return <div className="arena-round">
+  <div className="arena-main"><Board fen={fen} flipped={flip} onMove={done?undefined:move=>{
+    const g=fromFen(fen);
+    playUci(g,move);
+    if(move!==puzzle.moves[step]&&!(step===0&&puzzle.tags.includes("mateIn1")&&g.isCheckmate())){
+      say("Другой ход. Посмотри, что атакует соперник.");return false;
     }
-    if(state==="ready"&&step+2<puzzle.moves.length)mistake(undefined);
-    const list=[...played,value];
-    setPlayed(list);
-    let next=step+1;
-    let last=value;
-    if(next<puzzle.moves.length){last=puzzle.moves[next];playUci(game,last);next++;}
-    setMarked(last);setFen(game.fen());setStep(next);
-    if(next===puzzle.moves.length){
-      setState("solved");setScore(s=>s+Number(!hinted));setFeedback("Линия решена. "+puzzle.tags.filter(t=>THEMES[t]).slice(0,3).map(t=>THEMES[t]).join(" · "));
-      void save(list,hinted,true);
-    }else setFeedback("Ответ соперника сыгран. Найди продолжение.");
+    const next=puzzle.moves[step+1];
+    if(next)playUci(g,next);
+    position(g.fen());advance(step+(next?2:1));say(next?"Точно. Найди продолжение.":"Линия повторена!");
     return true;
-  }
-  function reveal(){
-    if(!puzzle||ended||busy||state!=="ready")return;
-    const g=fromFen(puzzle.fen);
-    const sans=puzzle.moves.map(m=>playUci(g,m).san);
-    setFeedback("Линия из базы · "+sans.join(" "));
-    setFen(g.fen());setMarked(puzzle.moves.at(-1)||"");setState("revealed");void save([],true,false);
-    if(mode==="survival")setEnded(true);
-  }
-  function showStep(index:number){
-    if(!puzzle)return;
-    const next=solution[index];if(!next)return;
-    setReplay(index);setFen(next.fen);setMarked(next.move);
-  }
-  return <div>
-    <div className="modebar">{MODES.map(m=><button key={m.id} disabled={busy} aria-pressed={mode===m.id&&!daily} className={mode===m.id&&!daily?"selected":""} onClick={()=>select(m.id)}><m.icon size={17}/>{m.title}</button>)}
-      <button disabled={busy} aria-pressed={daily} className={daily?"selected":""} onClick={()=>select("practice",true)}>Задача дня</button>
-    </div>
-    <div className="workbench">
-      <div>{puzzle?<Board guide={frame} key={puzzle.id} fen={fen} flipped={flipped} marked={marked} onMove={state==="ready"&&!ended&&!busy?move:undefined}/>:
-        <div className="board-placeholder"><Target size={38}/><span>Выбери режим и начни тренировку</span></div>}
-        {puzzle&&<div className="board-tools"><button className="iconbtn" title="Перевернуть доску" onClick={()=>setFlip(x=>!x)}><Repeat2 size={17}/></button><span>{state==="ready" && !ended?side(fen)+" ходят":replay!==null?"Ход "+replay+" из "+puzzle.moves.length:state==="failed"||state==="ready"?"Серия завершена":"Позиция после решения"}</span><a className="plain gold" href={"https://lichess.org/training/"+puzzle.id} target="_blank" rel="noreferrer">Lichess</a></div>}
-        {puzzle && frame && state!=="ready" && <>
-        <div className="board-tools">
-          <button type="button" className="plain gold" disabled={busy||replay===0} onClick={()=>{animate(false);showStep(0)}}>В начало</button>
-          <button type="button" className="plain gold" disabled={busy||replay===0} onClick={()=>{animate(false);showStep((replay??puzzle.moves.length)-1)}}>← Назад</button>
-          <button type="button" className="plain gold" disabled={busy||replay===null||replay===puzzle.moves.length} onClick={()=>{animate(false);showStep((replay??0)+1)}}>Вперёд →</button>
-        </div>
-        <div className="asc-note">
-          <button className="plain gold" disabled={busy} onClick={()=>{
-           if(!auto&&(replay===null||replay===solution.length-1))showStep(0);animate(!auto);
-          }}>{auto?"Пауза":"▶ Воспроизвести решение"}</button>
-          <p><strong>{frame.san} {frame.title}</strong> · {frame.text}</p>
-          <div className="move-list">{solution.slice(1).map((f,i)=><button key={i} className={frame===f?"selected":""} onClick={()=>{animate(false);showStep(i+1)}}>{f.san}</button>)}</div>
-          {puzzle.tags.filter(t=>motifs[t]).slice(0,3).map(t=><p key={t}><b>{THEMES[t]}</b> · {motifs[t]}</p>)}
-        </div></>}
-        {puzzle&&miss&&<LineCheck key={miss.fen+miss.move} fen={miss.fen} move={miss.move} flip={flipped}/>}
-      </div>
-      <aside className="panel sidebar-panel">
-        <span className="kicker">{daily?"ЗАДАЧА ДНЯ":"ТРЕНИРОВКА ТАКТИКИ"}</span>
-        <h2>{ended?"Итог серии":state==="solved"&&puzzle?"Задача решена":state==="revealed"&&puzzle?"Разбор решения":puzzle?"Найди продолжение":daily?"Задача дня":tag?THEMES[tag]:"Начни тренировку"}</h2>
-        <p>{daily?"Одна общая позиция для всех учеников.":mode==="rush"?"Три минуты на серию задач. Начисляй очки за решения без подсказок.":mode==="survival"?"Решай подряд. Первая ошибка завершит серию.":"Выбери мотив и сложность или решай смешанные позиции."}</p>
-        {!daily&&<><label className="field">Мотив<select disabled={busy} value={tag} onChange={e=>setTag(e.target.value)}><option value="">Все мотивы</option>{Object.entries(THEMES).map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label>
-        <label className="field">Сложность<select disabled={busy} value={rating} onChange={e=>setRating(+e.target.value)}>{difficulties.map(x=><option key={x}>{x}</option>)}</select></label></>}
-        <div className="training-stats"><div><strong>{score}</strong><span>за серию</span></div><div><strong>{stats.attempts?Math.round(stats.correct/stats.attempts*100)+"%":"—"}</strong><span>точность</span></div><div><strong>{seconds===null?(puzzle?.rating??"—"):Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0")}</strong><span>{seconds===null?"сложность":"время"}</span></div></div>
-        {(!puzzle||ended)?<button className="button" onClick={start} disabled={busy}>{ended?<RotateCcw size={17}/>:<Target size={17}/>} {busy?"Загрузка":ended?"Новая серия":"Начать"}</button>:
-          <div className="row">{!daily && <button className="button small" onClick={()=>void load(daily?"":tag,daily?1200:rating,daily)} disabled={busy||(mode==="survival"&&state==="ready")}><ChevronRight size={17}/> {busy?"Загрузка":"Следующая"}</button>}
-          {mode!=="survival" && <button className="button small secondary" disabled={state!=="ready"||busy} onClick={()=>{setMarked(puzzle.moves[step].slice(0,2));setHinted(true);setFeedback("Начни с фигуры на подсвеченном поле.");}}><Lightbulb size={17}/> Подсказка</button>}
-          <button className="plain gold" disabled={state!=="ready"||busy} onClick={reveal}>Решение</button></div>}
-        {(feedback||ended)&&<p className={state==="solved"?"good":"status"} role="status">{(ended?"Серия завершена. ":"")+feedback}</p>}
-        {sync&&<p role="status">{sync}</p>}
-        {error&&<p className="bad" role="alert">{error}</p>}
-      </aside>
-    </div>
-  </div>;
+  }}/></div>
+  <div className="arena-desk"><h2>{done?"Готово":side(fen)+" ходят"}</h2><p role="status">{note}</p>
+   <button className="plain" onClick={()=>turn(!flip)}>Перевернуть доску</button>
+   <button className="button" onClick={back}>К итогам серии</button>
+  </div>
+ </div>
 }
 
 const motifs:Record<string,string>={

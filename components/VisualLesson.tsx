@@ -33,10 +33,12 @@ export default function VisualLesson({lesson,id,active,exam}:Props){
  const [attempt,record]=useState("");
  const [variation,setVariation]=useState<string>();
  const [training,setTraining]=useState(false);
+ const [solo,playSide]=useState<"w"|"b"|null>(null);
+ const [firstTry,tally]=useState(0);
  const [wrong,setWrong]=useState(false);
  const f=frames[at]??frames[0];
  function jump(i:number){
-   setPlaying(false);setVariation(undefined);record("");setAt(Math.min(end,Math.max(0,i)));setWrong(false);setTraining(false);
+   setPlaying(false);setVariation(undefined);record("");setAt(Math.min(end,Math.max(0,i)));setWrong(false);setTraining(false);playSide(null);tally(0);
  }
  function select(i:number){
    const next=i?lesson.branches![i-1]:lesson.line;
@@ -55,9 +57,23 @@ export default function VisualLesson({lesson,id,active,exam}:Props){
    if(playing){setPlaying(false);return;}
    jump(at>=end?base:at);setPlaying(true);
  }
+ const autoReply=!!solo&&at<end&&f.fen.split(" ")[1]!==solo;
+ const startColor=frames[base].fen.split(" ")[1];
+ const required=Math.floor((end-base+Number(solo===startColor))/2);
+ const passed=Math.floor((at-base+Number(solo===startColor))/2);
+ function practise(color:"w"|"b"|null){
+   jump(base);setTraining(true);playSide(color);if(color)setFlip(color==="b");focusBoard();
+ }
+ useEffect(()=>{
+   if(!active||!autoReply)return;
+   const timer=setTimeout(()=>setAt(at+1),650);
+   return ()=>clearTimeout(timer);
+ },[active,at,autoReply,branch]);
  function tryMove(move:string){
    if(training){
+     if(autoReply||at===end)return false;
      if(move!==frames[at+1]?.move){setWrong(true);return false;}
+     if(solo&&!wrong)tally(n=>n+1);
      setAt(at+1);setWrong(false);return true;
    }
    try{
@@ -84,7 +100,7 @@ export default function VisualLesson({lesson,id,active,exam}:Props){
     </button>
    </div>
    <div className="vl-board">
-    <Board flat fen={variation||f.fen} flipped={flip} marked={variation?undefined:f.move} onMove={tryMove}/>
+    <Board flat fen={variation||f.fen} flipped={flip} marked={variation?undefined:f.move} onMove={autoReply||done?undefined:tryMove}/>
     {show&&<svg className="vl-layer" aria-hidden="true" viewBox="0 0 8 8"><Marks f={f} flip={flip}/></svg>}
    </div>
    <div className="vl-controls">
@@ -102,8 +118,10 @@ export default function VisualLesson({lesson,id,active,exam}:Props){
       <span className="vl-side" data-dark={turns==="Чёрные"}>{turns}</span>
     </div>
     {variation?<><h2>Проверь свой вариант</h2><button className="plain gold" onClick={()=>jump(at)}>Вернуться к примеру</button></>:
-    training?<><h2>{done?"Линия пройдена":turns+" ходят"}</h2>
-      <p>{done?"Все ходы совпали с примером.":wrong?"В разборе был другой ход. Попробуй ещё раз.":"Повтори продолжение за обе стороны без подсказок."}</p>
+    training?<><h2>{done?"Линия пройдена":autoReply?"Ответ соперника":turns+" ходят"}</h2>
+      <p>{done?"Ты воспроизвёл продолжение из урока.":autoReply?"Соперник играет по выбранной линии.":wrong?"В разборе был другой ход. Попробуй ещё раз." :solo?"Вспомни ход из урока. Соперник ответит сам.":"Повтори продолжение за обе стороны без подсказок."}</p>
+      {solo&&<div className="vl-solo-score">Свои ходы · {passed} / {required} · С первой попытки {firstTry}
+        <progress value={passed} max={required} aria-label="Ходы по памяти"/></div>}
       <button className="plain gold" onClick={()=>jump(at)}>{done?"К разбору":"Показать разбор"}</button></>:
     <><h2>{f.title}</h2><p>{f.text}</p>
       {show&&f.move&&<div className="vl-legend">
@@ -121,8 +139,13 @@ export default function VisualLesson({lesson,id,active,exam}:Props){
     <div className="move-list vl-moves" aria-label="Ходы примера">{frames.slice(1).map((_,i)=>
      <button key={i} aria-pressed={at===i+1} className={at===i+1?"selected":""} onClick={()=>{jump(i+1);focusBoard()}}>{notation(frames,i+1)}</button>)}</div>
    </>}
+   {!training&&end>base&&<div className="vl-solo">
+    <span>Сыграть по памяти</span>
+    {(["w","b"] as const).filter(color=>color===startColor||end-base>1).map(color=>
+      <button key={color} onClick={()=>practise(color)}><i/>{color==="w"?"За белых":"За чёрных"}</button>)}
+   </div>}
    <div className="vl-actions">
-    {!!end&&<button className="button secondary small" onClick={()=>{jump(base);setTraining(true);focusBoard()}}><Target size={17}/>{training?"Заново":"Повторить на доске"}</button>}
+    {!!end&&<button className="button secondary small" onClick={()=>practise(solo)}><Target size={17}/>{training?"Заново":"Повторить на доске"}</button>}
     <button className="button small" onClick={()=>{setPlaying(false);exam()}}>Перейти к тесту <ArrowRight size={16}/></button>
    </div>
    <div className="vl-reading">

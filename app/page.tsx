@@ -1,3 +1,5 @@
+import {Metal,ModeArt} from "@/components/ModeArt";
+import {modes} from "@/lib/round";
 import Link from "next/link";
 import { ArrowRight, BookOpen, ChartNoAxesCombined, CircleUserRound, Crosshair, ListChecks, Swords } from "lucide-react";
 import Demo,{Showcase} from "@/components/Demo";
@@ -38,7 +40,7 @@ export default function Home() {
       <div className="home-copy">
         <p className="home-eyebrow">Шахматная академия</p>
         <h1 id="home-title">Научись играть <em>в шахматы</em></h1>
-        <p className="home-lead">Изучай правила и стратегию на интерактивной доске, решай задачи и разбирай свои партии.</p>
+        <p className="home-lead">Начни с мата в один ход. Научись видеть угрозы, разыгрывать дебюты и находить упущенные шансы в своих партиях.</p>
         <div className="home-actions">
           <Link href="/academy/01-01" className="button"><BookOpen size={18} aria-hidden/> Первый урок</Link>
           <Link href="/diagnostic" className="button secondary"><ListChecks size={18} aria-hidden/> Проверить свой уровень</Link>
@@ -48,7 +50,15 @@ export default function Home() {
     </section></div>
 
     <section className="wrap home-section" id="practice" aria-labelledby="practice-title">
-      <h2 id="practice-title">Инструменты</h2>
+      <Metal/>
+      <div className="home-section-heading">
+       <h2 id="practice-title">Сыграй серию</h2>
+       <Link className="home-text-link" href="/training?daily=1">Задача дня <ArrowRight size={17}/></Link>
+      </div>
+      <div className="mode-row">{modes.slice(0,4).map(m=>
+       <Link className="mode-tile" key={m.id} href={"/training?mode="+m.id}>
+        <ModeArt mode={m.id}/><span><b>{m.title}</b><small>{m.detail}</small></span><i><ArrowRight size={14}/></i>
+       </Link>)}</div>
       <ul className="home-tools">{tools.map(({ href, Icon, title, description }) => (
         <li key={href}><Link href={href}>
           <span className="home-tool-icon"><Icon size={20} aria-hidden/></span>
@@ -71,7 +81,7 @@ export default function Home() {
           <Link prefetch={false} href={"/academy?level=" + index}>
             <span className="home-level-dot" aria-hidden>{index+1}</span>
             <span className="home-level-name">{name}</span>
-            <span className="home-level-range">{range}</span>
+            <span className="home-level-range">{range}</span><span className="level-purpose">{LEVELS[index][2]}</span>
           </Link>
         </li>)}
       </ol>

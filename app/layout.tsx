@@ -12,6 +12,7 @@ import "@fontsource-variable/playfair-display/wght-italic.css";
 import "./noir.css";
 import "./wallet.css";
 import "./visuals.css";
+import "./session.css";
 import {Symbols} from "@/components/Diagrams";
 import Motion from "@/components/Motion";
 
