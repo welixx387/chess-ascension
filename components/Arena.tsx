@@ -229,9 +229,9 @@ export default function Arena({initial,first}:{initial:ReturnType<typeof trainin
       </div>
      </div>}
     </div>
-    <div className="arena-warm"><Demo practice/></div>
+    <div className="arena-warm" inert={busy}><Demo practice/></div>
    </div>
-   <Memory/>
+   <div inert={busy}><Memory/></div>
  </div>;
  const progress=ended?count:count+(state==="ready"?1:0);
  const reviewing=retry!==null;

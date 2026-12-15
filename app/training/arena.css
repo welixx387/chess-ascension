@@ -162,3 +162,5 @@
 .arena-focus{display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%;padding:14px 16px;border-radius:14px;background:#ffffff0b;border:1px solid #ffffff32;gap:12px}
 .arena-focus small{display:block;color:#bbb;margin-bottom:4px}
 .arena-focus:hover{background:#ffffff19}
+.arena-warm[inert] .hero-challenge{opacity:.42}
+.arena-warm[inert]:after{content:"Подбираем позицию…";position:absolute;inset:0;margin:auto;display:grid;place-items:center;width:fit-content;height:fit-content;background:#101010ed;color:#fff;padding:14px 22px;border-radius:20px;z-index:5}

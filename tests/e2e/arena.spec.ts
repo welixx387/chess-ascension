@@ -79,3 +79,22 @@ test("lesson sparring replies for the opponent and scores the player's moves",as
  await move(page,"g1","f3");
  await expect(page.locator(".vl-solo-score")).toContainText("С первой попытки 3");
 });
+
+test("warmup is locked while the first puzzle loads",async({page})=>{
+ await mockPuzzles(page);
+ let release!:()=>void;
+ const gate=new Promise<void>(resolve=>{release=resolve});
+ await page.route("**/api/puzzles**",async route=>{await gate;await route.fallback()});
+ await page.goto("/training");
+ await expect(page.getByRole("button",{name:"Подсказка к разминке"})).toBeVisible();
+ await page.getByRole("button",{name:"Начать",exact:true}).click();
+ try{
+   await expect(page.locator(".arena-warm")).toHaveAttribute("inert","");
+   const hint=page.locator('.arena-warm button[title="Подсказка к разминке"]');
+   await hint.evaluate(button=>(button as HTMLButtonElement).focus());
+   await expect(hint).not.toBeFocused();
+   await expect(page.getByRole("button",{name:"Подсказка",exact:true})).toHaveCount(0);
+ }finally{release()}
+ await page.getByRole("button",{name:"Подсказка",exact:true}).click();
+ await expect(page.getByText("Начни с фигуры на подсвеченном поле.")).toBeVisible();
+});
