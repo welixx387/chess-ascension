@@ -17,6 +17,12 @@ type LinkData = Pick<PlatformProfile,"platform"|"username">;
 type Props = { pinned?: LinkData | null; onReview: (game: PublicGame) => void; initialPlatform?: Platform; initialUser?: string };
 const number = Intl.NumberFormat("ru-RU");
 
+function Distribution({wins,draws,losses}:{wins:number;draws:number;losses:number}){
+ if(!wins&&!draws&&!losses)return null;
+ return <div className="outcome-ratio asc-ratio" role="img" aria-label={"Победы "+wins+", ничьи "+draws+", поражения "+losses}>
+   <span className="wins" style={{flex:wins}}/><span className="draws" style={{flex:draws}}/><span className="losses" style={{flex:losses}}/>
+ </div>
+}
 export default function ProfileAnalysis({ pinned, onReview, initialPlatform = "chesscom", initialUser = "" }: Props) {
   const cabinet = pinned !== undefined;
   const [saved,setSaved] = useState(pinned);
@@ -200,7 +206,10 @@ export default function ProfileAnalysis({ pinned, onReview, initialPlatform = "c
               <span><i className={"side-token " + color} aria-hidden/>{color === "white" ? "Белыми" : "Чёрными"}</span>
               <b>{summary.sides[color].winRate === null ? "—" : summary.sides[color].winRate + "% побед"}</b>
               <small>{summary.sides[color].played} игр</small>
+              <Distribution {...summary.sides[color]}/>
             </div>)}</div>
+            {Math.min(summary.sides.white.played,summary.sides.black.played)>=4&&summary.sides.white.winRate!==summary.sides.black.winRate&&
+              <p className="fine-note">В этой выборке доля побед выше {(summary.sides.white.winRate??0)>(summary.sides.black.winRate??0)?"белыми":"чёрными"} на {Math.abs((summary.sides.white.winRate??0)-(summary.sides.black.winRate??0))} п. п.</p>}
             {summary.timeLosses > 0 && <p className="fine-note">Поражения по времени · {summary.timeLosses}</p>}
           </div>
           <div className="studio-pane trend-panel">
@@ -220,6 +229,7 @@ export default function ProfileAnalysis({ pinned, onReview, initialPlatform = "c
             {summary.openings.length
               ? <ul>{summary.openings.map(({ name, played, wins, draws, losses }) => <li key={name}>
                   <span>{name}</span><small>{played} игр · {wins} / {draws} / {losses}</small>
+                  <Distribution wins={wins} draws={draws} losses={losses}/>
                 </li>)}</ul>
               : <p className="studio-message">В исходных записях нет названий дебютов.</p>}
             {summary.openings.length > 0 && <p className="fine-note">Победы / ничьи / поражения по каждой группе.</p>}

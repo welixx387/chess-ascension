@@ -1,0 +1,40 @@
+import {test,expect} from "@playwright/test";
+test("catalog lazily mounts diagrams and switches branches",async({page})=>{
+ await page.goto("/academy");
+ await expect(page.locator(".module summary .asc-svg").first()).toBeVisible();
+ await expect(page.locator(".opening-card .asc-svg")).toHaveCount(0);
+ await page.goto("/academy/openings/93#variations");
+ const branch=page.locator(".asc-branches button").first();
+ await branch.click();
+ await expect(page.locator(".variation-book .asc-layer")).toBeVisible();
+ await expect(page.locator(".variation-book .asc-note")).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(()=>innerWidth));
+});
+test("puzzles do not show a line until requested, then support playback and flip",async({page})=>{
+ await page.goto("/training?tag=fork");
+ await page.getByRole("button",{name:"Начать",exact:true}).click();
+ await expect(page.getByTestId("board")).toBeVisible();
+ await expect(page.locator(".asc-layer,.asc-note")).toHaveCount(0);
+ await page.getByRole("button",{name:"Решение",exact:true}).click();
+ const arrow=page.locator(".asc-layer g").first();
+ await expect(arrow).toBeVisible();
+ const original=await arrow.getAttribute("transform");
+ await page.getByTitle("Перевернуть доску").click();
+ await expect(arrow).not.toHaveAttribute("transform",original!);
+ await page.getByText("▶ Воспроизвести решение").click();
+ await expect(page.getByText(/^Ход 1 из/)).toBeVisible();
+});
+test("hints require study mode and finished games can be reviewed",async({page})=>{
+ await page.goto("/play");
+ await expect(page.getByText("Подсказка Stockfish")).toHaveCount(0);
+ await page.getByLabel("Учебный режим").check();
+ await page.getByText("Подсказка Stockfish").click();
+ await expect(page.locator(".asc-layer")).toBeVisible({timeout:22000});
+ await page.getByLabel("Учебный режим").uncheck();
+ await expect(page.locator(".asc-layer")).toHaveCount(0);
+ await page.getByTitle("e2",{exact:true}).click();
+ await page.getByTitle("e4",{exact:true}).click();
+ await page.getByText("Завершить и разобрать партию").click();
+ await expect(page.getByText("Разбор готов.")).toBeVisible({timeout:22000});
+ await expect(page.getByLabel("Ход на графике")).toBeVisible();
+});

@@ -2,6 +2,11 @@
 import { useEffect,useRef,useState } from "react";
 import { ChevronLeft,ChevronRight,RotateCcw,Repeat2,Zap,Clipboard,FolderOpen } from "lucide-react";
 import { ResponsiveContainer,LineChart,Line,XAxis,YAxis,Tooltip,ReferenceLine } from "recharts";
+import dynamic from "next/dynamic";
+import {Movie} from "./Diagrams";
+import {sanVariation,type ReviewGame} from "@/lib/review";
+import {uci} from "@/lib/chess";
+const GameReview=dynamic(()=>import("./analysis/GameReview"));
 import { Board } from "./Board";
 import { fromFen, gameFromPgn,playUci, resultLabel,START,side } from "@/lib/chess";
 import { engine,type EvalLine,whiteValue,labelLoss } from "@/lib/engine";
@@ -9,6 +14,8 @@ type Frame={fen:string;san:string};
 type Run=ReturnType<typeof engine>;
 const sample="1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d4 exd4 6. cxd4 Bb4+ 7. Nc3 Nxe4 8. O-O Bxc3 9. d5 Bf6 10. Re1 Ne7 11. Rxe4 d6 *";
 export default function Analysis({gameMode=false}:{gameMode?:boolean}) {
+ const [coach,teach]=useState(false);
+ const [review,finish]=useState<ReviewGame>();
  const [frames,setFrames]=useState<Frame[]>([{fen:START,san:""}]);
  const [cursor,setCursor]=useState(0);
  const [flipped,setFlip]=useState(false);
@@ -100,10 +107,18 @@ export default function Analysis({gameMode=false}:{gameMode?:boolean}) {
      setImported(data.games);setStatus(data.games.length?"Выбери завершённую партию.":"Завершённых партий не найдено.");
    }catch(e){setError((e as Error).message);}finally{setBusy(false);}
  }
+ function endGame(){
+   const g=fromFen(frames[0].fen);
+   finish({white:"Белые",black:"Чёрные",result:"",opening:"",frames:frames.map((f,i)=>{
+     const m=i?g.move(f.san):null;
+     return {...f,uci:m?uci(m):"",color:m?.color??null,number:m?+m.before.split(" ")[5]:0};
+   })});
+ }
+ if(review)return <><button className="button secondary small" onClick={()=>{resetAnalysis();setFrames([{fen:START,san:""}]);setCursor(0);setStatus("");setError("");finish(undefined)}}>Новая партия</button><GameReview played={review}/></>;
  const delta=cursor>0&&graph[cursor]&&graph[cursor-1]?(graph[cursor-1].eval-graph[cursor].eval)*(cursor%2===1?(frames[0].fen.split(" ")[1]==="w"?1:-1):(frames[0].fen.split(" ")[1]==="w"?-1:1)):null;
  return <div className="workbench">
   <div>
-   <Board fen={at.fen} flipped={flipped} onMove={busy?undefined:play}/>
+   <Board best={coach||!gameMode?lines[0]?.pv[0]:undefined} fen={at.fen} flipped={flipped} onMove={busy?undefined:play}/>
    <div className="board-tools">
      <button className="iconbtn" title="Сбросить доску" onClick={()=>{resetAnalysis();setFrames([{fen:START,san:""}]);setCursor(0);setStatus("");setError("");}}><RotateCcw size={17}/></button>
      <button title="Предыдущий ход" className="iconbtn" disabled={busy||cursor===0} onClick={()=>jump(cursor-1)}><ChevronLeft size={17}/></button>
@@ -117,12 +132,19 @@ export default function Analysis({gameMode=false}:{gameMode?:boolean}) {
   </div>
   <div className="panel sidebar-panel">
    <span className="kicker">STOCKFISH 19 · WASM</span><h2>{gameMode?"Партия с компьютером":"Анализ позиции"}</h2>
+   {gameMode&&<div className="asc-note">
+     <label><input type="checkbox" checked={coach} disabled={busy} onChange={e=>{teach(e.target.checked);setLines([]);setStatus("")}}/> Учебный режим</label>
+     {coach&&<><p>Запроси подсказку перед ходом и посмотри, как может ответить соперник.</p>
+     <button className="button secondary small" disabled={busy||game.isGameOver()} onClick={()=>void calculate(false)}>Подсказка Stockfish</button></>}
+     {frames.length>1&&<button className="plain asc-check" disabled={busy} onClick={endGame}>{fromFen(frames.at(-1)!.fen).isGameOver()?"Разобрать партию":"Завершить и разобрать партию"}</button>}
+   </div>}
    <label className="field">Глубина<select value={depth} onChange={e=>setDepth(+e.target.value)}>{[7,10,13,16,19].map(x=><option key={x}>{x}</option>)}</select></label>
    <div className="row">{busy&&worker.current?<button className="button secondary small" onClick={()=>{resetAnalysis();setStatus("Анализ остановлен.");}}>Остановить</button>:
-    <><button className="button small" disabled={busy||game.isGameOver()} onClick={()=>void calculate(false,frames,gameMode)}><Zap size={17}/>{gameMode?"Ход компьютера":"Оценить позицию"}</button>
+    <><button className="button small" disabled={busy||game.isGameOver()} onClick={()=>void calculate(false,frames.slice(0,cursor+1),gameMode)}><Zap size={17}/>{gameMode?"Ход компьютера":"Оценить позицию"}</button>
     {!gameMode&&<button className="button small secondary" disabled={busy||frames.length<2} onClick={()=>void calculate(true)}>Вся партия</button>}</>}</div>
    {(status||error)&&<p role="status" className={error?"bad":"status"}>{error||status}</p>}
-   {lines.length>0&&<ol className="pv">{lines.map(line=>{
+   {coach&&lines[0]?.pv.length?<Movie key={at.fen+lines[0].pv[0]} fen={at.fen} flip={flipped} line={sanVariation(at.fen,lines[0].pv)}/>:null}
+   {(!gameMode||coach)&&lines.length>0&&<ol className="pv">{lines.map(line=>{
       const b=fromFen(at.fen);
       const san=[];
       for(const m of line.pv.slice(0,10)){try{san.push(playUci(b,m).san);}catch{break;}}

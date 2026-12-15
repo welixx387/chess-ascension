@@ -2,10 +2,25 @@
 import {useMemo} from "react";
 import Link from "next/link";
 import {ArrowUpRight,BookOpen} from "lucide-react";
+import {gameFromPgn} from "@/lib/chess";
+import {Mini} from "../Diagrams";
 import {recommendations} from "@/lib/recommendations";
 import {opponentOf,type PublicGame} from "@/lib/platforms";
 import "./study-plan.css";
 
+function Evidence({game,count,review}:{game:PublicGame;count:number;review:()=>void}){
+ const frame=useMemo(()=>{
+   try{
+    const moves=gameFromPgn(game.pgn).history({verbose:true});
+    return moves[Math.min(count,moves.length)-1];
+   }catch{return null}
+ },[game,count]);
+ if(!frame)return null;
+ return <button className="asc-evidence" onClick={review}>
+  <Mini fen={frame.before} line={frame.san} flip={game.userSide==="black"}/>
+  <span>Из партии с {opponentOf(game)}<br/><strong>{frame.before.split(" ")[5]}{frame.color==="w"?". ":"…"}{frame.san} ↗</strong></span>
+ </button>
+}
 export default function StudyPlan({games,onReview}:{games:PublicGame[];onReview:(g:PublicGame)=>void}){
   const plan=useMemo(()=>recommendations(games),[games]);
   const hasCourse=plan.items.some(x=>x.sequence);
@@ -19,6 +34,7 @@ export default function StudyPlan({games,onReview}:{games:PublicGame[];onReview:
       {plan.items.map(item=><article key={item.href}>
         <div className="study-meta"><span>{item.label}</span><span>{item.free?"Бесплатно":"PRO / LIFETIME"}</span></div>
         <h4><Link prefetch={false} href={item.href}>{item.title} <ArrowUpRight size={16} aria-hidden/></Link></h4>
+        <Evidence game={item.example} count={item.sequence?.split(" ").length??(item.href.endsWith("17-01")?24:item.href.endsWith("10-01")?16:8)} review={()=>onReview(item.example)}/>
         {item.sequence&&<div className="study-line">{item.sequence}</div>}
         <p>{item.text}</p>
         <div className="study-actions">

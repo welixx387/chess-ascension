@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Clipboard, FileUp, FlipVertical2, Gauge, Link2, Play, RotateCcw, Square, Zap } from "lucide-react";
-import { CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { CartesianGrid, ReferenceDot, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import {Compare,Mini,Movie} from "@/components/Diagrams";
 import { Board } from "@/components/Board";
 import { fromFen, playUci, START, side } from "@/lib/chess";
 import { engine } from "@/lib/engine";
@@ -22,8 +23,8 @@ function safeReview(game?: PublicGame): ReviewGame {
   return emptyReview();
 }
 
-export default function GameReview({ initial, backToProfile }: { initial?: PublicGame; backToProfile?: () => void }) {
-  const [game, setGame] = useState<ReviewGame>(() => safeReview(initial));
+export default function GameReview({ initial, backToProfile, played }: { played?:ReviewGame; initial?: PublicGame; backToProfile?: () => void }) {
+  const [game, setGame] = useState<ReviewGame>(() => played??safeReview(initial));
   const [source, setSource] = useState(initial);
   const [cursor, setCursor] = useState(0);
   const [flipped, setFlipped] = useState(initial?.userSide === "black");
@@ -40,6 +41,7 @@ export default function GameReview({ initial, backToProfile }: { initial?: Publi
   const [status, setStatus] = useState(initial && game.frames.length > 1 ? "Партия загружена. Запусти разбор." : "");
   const [error, setError] = useState(initial && game.frames.length === 1 ? "Запись этой партии не удалось открыть. Попробуй загрузить её в формате PGN." : "");
   const [only, setOnly] = useState<"all" | "w" | "b">(initial?.userSide === "white" ? "w" : initial?.userSide === "black" ? "b" : "all");
+  const [compare,setCompare]=useState(false);
   const [preview, setPreview] = useState<{ fen: string; uci: string }>();
   const worker = useRef<Engine | null>(null);
   const request = useRef<AbortController | null>(null);
@@ -54,7 +56,8 @@ export default function GameReview({ initial, backToProfile }: { initial?: Publi
   const critical = moves.filter(m => m.loss >= .65 && (only === "all" || m.side === only))
     .sort((a, b) => b.loss - a.loss).slice(0, 7);
   const active = variants[0] ?? score[cursor] ?? terminalReading(frame.fen);
-  const boardScore = preview ? score[cursor - 1] : active;
+  const dual=compare&&cursor>0&&!!bestLine[0]&&frame.uci!==bestLine[0];
+  const boardScore = preview||dual ? score[cursor - 1] : active;
   const readyGame = game.frames.length > 1;
   const isChessComLink = gameLink(link)?.platform === "chesscom";
 
@@ -63,6 +66,12 @@ export default function GameReview({ initial, backToProfile }: { initial?: Publi
     worker.current?.close();
     request.current?.abort();
   }, []);
+
+  useEffect(()=>{
+    if(!played)return;
+    const timer=setTimeout(()=>void calculate(true),0);
+    return ()=>clearTimeout(timer);
+  },[played]);
 
   function clearEngine() {
     generation.current++;
@@ -74,13 +83,15 @@ export default function GameReview({ initial, backToProfile }: { initial?: Publi
   }
 
   function jump(ply: number, revealBoard = false) {
+    if(busy==="position")clearEngine();
     setCursor(Math.max(0, Math.min(game.frames.length - 1, ply)));
     setVariants([]);
-    setPreview(undefined);
+    setCompare(false); setPreview(undefined);
     if (revealBoard) boardArea.current?.scrollIntoView({ block: "nearest" });
   }
 
   function togglePreview() {
+    setCompare(false);
     if (preview) { setPreview(undefined); return; }
     if (!bestLine[0] || cursor === 0) return;
     const position = fromFen(game.frames[cursor - 1].fen);
@@ -101,7 +112,7 @@ export default function GameReview({ initial, backToProfile }: { initial?: Publi
       setOnly(detail?.userSide === "white" ? "w" : detail?.userSide === "black" ? "b" : "all");
       setCursor(0);
       setVariants([]);
-      setPreview(undefined);
+      setCompare(false); setPreview(undefined);
       setScore([]);
       setStatus("Партия загружена · " + (loaded.frames.length - 1) + " полуходов.");
       setError("");
@@ -136,7 +147,7 @@ export default function GameReview({ initial, backToProfile }: { initial?: Publi
   function clearBoard() {
     clearEngine();
     setGame(emptyReview()); setSource(undefined); setCursor(0); setPgn(""); setFlipped(false);
-    setScore([]); setVariants([]); setError(""); setStatus(""); setProgress(0); setOnly("all"); setPreview(undefined);
+    setScore([]); setVariants([]); setError(""); setStatus(""); setProgress(0); setOnly("all"); setCompare(false); setPreview(undefined);
   }
 
   function loadFen(event: FormEvent) {
@@ -152,7 +163,7 @@ export default function GameReview({ initial, backToProfile }: { initial?: Publi
 
   async function calculate(full: boolean) {
     if (worker.current || busy) return;
-    setPreview(undefined);
+    setCompare(false); setPreview(undefined);
     const terminal = full ? null : terminalReading(frame.fen);
     if (terminal) {
       setVariants([terminal]); setError(""); setStatus("Позиция оценена.");
@@ -191,7 +202,7 @@ export default function GameReview({ initial, backToProfile }: { initial?: Publi
       const target = reviewedMoves(game.frames, values)
         .filter(m => only === "all" || m.side === only)
         .sort((a, b) => b.loss - a.loss)[0];
-      if (target && target.loss >= .65) setCursor(target.ply);
+      if (target && target.loss >= .65) {setCompare(false); setPreview(undefined);setCursor(target.ply);}
       setStatus("Разбор готов.");
     } catch (e) {
       if (token === generation.current) { setError(e instanceof Error ? e.message : "Движок не ответил."); setStatus(""); }
@@ -221,12 +232,16 @@ export default function GameReview({ initial, backToProfile }: { initial?: Publi
           <div className={"evaluation-bar" + (flipped ? " flipped" : "")} aria-label={boardScore ? "Оценка позиции " + evaluationText(boardScore) : "Оценка позиции ещё не рассчитана"}>
             <span style={{ height: Math.max(5, Math.min(95, 50 + (boardScore?.value ?? 0) * 3.5)) + "%" }}/>
           </div>
-          <Board fen={preview?.fen || frame.fen || START} flipped={flipped} marked={preview?.uci || frame.uci || undefined} theme="silver"/>
+          <Board best={dual?bestLine[0]:preview?.uci||active?.pv[0]} played={dual?frame.uci:undefined} fen={dual?game.frames[cursor-1].fen:preview?.fen || frame.fen || START} flipped={flipped} marked={dual?undefined:preview?.uci || frame.uci || undefined} theme="silver"/>
         </div>
+        {currentMove&&bestLine.length>0&&frame.uci!==bestLine[0]&&<>
+          <button type="button" className="plain gold" aria-pressed={dual} onClick={()=>{setPreview(undefined);setCompare(!dual)}}>{dual?"Вернуть позицию после хода":"Сравнить стрелками на доске"}</button>
+          {dual&&<div className="asc-key"><span>Пунктир · {frame.san}</span><span>Stockfish · {currentMove.best}</span></div>}
+        </>}
         <div className="review-board-tools">
           <button type="button" className="iconbtn" aria-label="К началу партии" disabled={cursor === 0} onClick={() => jump(0)}><ChevronFirst size={19}/></button>
           <button type="button" className="iconbtn" aria-label="Предыдущий ход" disabled={cursor === 0} onClick={() => jump(cursor - 1)}><ChevronLeft size={19}/></button>
-          <span className="review-board-label">{preview ? currentMove?.best + " (вариант)" : frameLabel(frame)} <span>· {side(preview?.fen ?? frame.fen)}</span></span>
+          <span className="review-board-label">{dual?"До хода":preview ? currentMove?.best + " (вариант)" : frameLabel(frame)} <span>· {side(dual?game.frames[cursor-1].fen:preview?.fen ?? frame.fen)}</span></span>
           <button type="button" className="iconbtn" aria-label="Следующий ход" disabled={cursor === game.frames.length - 1} onClick={() => jump(cursor + 1)}><ChevronRight size={19}/></button>
           <button type="button" className="iconbtn" aria-label="К концу партии" disabled={cursor === game.frames.length - 1} onClick={() => jump(game.frames.length - 1)}><ChevronLast size={19}/></button>
           <button type="button" className="iconbtn" aria-label="Перевернуть доску" onClick={() => setFlipped(!flipped)}><FlipVertical2 size={17}/></button>
@@ -262,6 +277,14 @@ export default function GameReview({ initial, backToProfile }: { initial?: Publi
               <button type="button" className="plain gold" aria-pressed={Boolean(preview)} onClick={togglePreview}>{preview ? "Вернуться к партии" : "Показать лучший ход"}</button>
             </>}
           </div>}
+          {currentMove&&bestLine.length>0&&frame.uci!==bestLine[0]&&<div className="asc-note">
+            <strong>Два продолжения</strong>
+            <p>Слева ход партии и расчёт ответа, справа линия движка. Зелёная стрелка на большой доске показывает ход Stockfish.</p>
+            <Compare key={frame.fen+cursor} fen={game.frames[cursor-1].fen} left={[frame.uci,...(active?.pv??[]).slice(0,5)]} right={bestLine.slice(0,6)} bad labels={["Партия","Stockfish"]} flip={flipped}/>
+          </div>}
+          {!!active?.pv.length&&!preview&&!dual&&<details className="asc-note"><summary>Проследить ответ Stockfish</summary>
+            <Movie key={frame.fen+active.pv[0]} fen={frame.fen} line={sanVariation(frame.fen,active.pv,8)} flip={flipped}/>
+          </details>}
           {(variants.length > 0 || active?.pv.length) ? <ol className="pv">
             {(variants.length ? variants.map(r => [r, frame.fen] as const) : active ? [[active, frame.fen] as const] : []).map(([r, position], i) => <li key={i}>
               <strong>{evaluationText(r)}</strong><span>{sanVariation(position, r.pv) || "Конечная позиция"}</span>
@@ -318,10 +341,17 @@ export default function GameReview({ initial, backToProfile }: { initial?: Publi
             <YAxis domain={[-15,15]} ticks={[-10,-5,0,5,10]} width={33} tick={{fill:"#a6a6a6"}}/>
             <ReferenceLine y={0} stroke="#c6c6c6"/>
             <ReferenceLine x={cursor} stroke="#e6e6e6" strokeDasharray="4 4"/>
+            {critical.map(m=><ReferenceDot key={m.ply} x={m.ply} y={m.after} r={m.ply===cursor?6:4} fill={m.loss>=1.5?"#ef8b80":"#eee"} stroke="#181818" onClick={()=>jump(m.ply,true)}/>)}
             <Tooltip formatter={v => [typeof v === "number" ? scoreText(v) : "—", "Оценка"]} labelFormatter={(p) => frameLabel(game.frames[Number(p)] || game.frames[0])} contentStyle={{background:"#242424",border:"1px solid #626262"}}/>
             <Line type="linear" dataKey="value" stroke="#ededed" strokeWidth={2} dot={false} activeDot={{r:5}} isAnimationActive={false}/>
           </LineChart>
         </ResponsiveContainer>
+        <div className="asc-nav">
+         <button disabled={!cursor} onClick={()=>jump(cursor-1)}>←</button>
+         <input type="range" min={0} max={score.length-1} aria-label="Ход на графике" value={Math.min(cursor,score.length-1)} onChange={e=>jump(+e.target.value)}/>
+         <button disabled={cursor>=score.length-1} onClick={()=>jump(cursor+1)}>→</button>
+         <button onClick={()=>jump(cursor,true)}>{frameLabel(frame)} ↑</button>
+        </div>
       </div>
       <div className="studio-pane critical-panel">
         <div className="critical-head"><div><h2>Переломные ходы</h2><p>По потере оценки для стороны на ходу</p></div>
@@ -330,6 +360,7 @@ export default function GameReview({ initial, backToProfile }: { initial?: Publi
           </select>
         </div>
         {critical.length ? <div className="critical-list">{critical.map(m => <button key={m.ply} onClick={() => jump(m.ply, true)} type="button" aria-pressed={cursor === m.ply}>
+          <Mini fen={game.frames[m.ply-1].fen} line={game.frames[m.ply].san} flip={flipped}/>
           <span><strong>{m.label}</strong><small>{grade(m.loss).title}</small></span><b>−{m.loss.toFixed(2)}</b>
         </button>)}</div> : <p className="studio-message">В рассчитанных ходах для этой стороны нет потерь от 0,65 пешки.</p>}
         <p className="fine-note">Оценки приблизительные и зависят от глубины поиска.</p>

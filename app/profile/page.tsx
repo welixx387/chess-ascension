@@ -49,7 +49,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{payment
 
   const page=billingPage((await searchParams).payments);
   const user = account.user;
-  const [progress, attempts, skills, diagnostics, link, player, history] = await Promise.all([
+  const [progress, attempts, skills, diagnostics, link, player, history, tests] = await Promise.all([
     account.db.from("lesson_progress").select("lesson_id,best_score,updated_at,completed_at").eq("user_id", user.id).order("updated_at", { ascending: false }).limit(500),
     account.db.from("puzzle_attempts").select("solved,seconds,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(300),
     account.db.from("skill_profiles").select("motif,successes,attempts,due_at").eq("user_id", user.id),
@@ -57,12 +57,14 @@ export default async function Page({searchParams}:{searchParams:Promise<{payment
     account.db.from("chess_profile_links").select("platform,username").eq("user_id",user.id).maybeSingle(),
     account.db.from("profiles").select("puzzle_rating").eq("user_id",user.id).maybeSingle(),
     loadPaymentHistory(account,page),
+    account.db.from("test_attempts").select("lesson_id,score,created_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(14),
   ]);
   const pinned=link.data && isPlatform(link.data.platform) ? {platform:link.data.platform,username:String(link.data.username)} : null;
 
   const login = accountLogin(user.app_metadata.chess_login);
   const identity = login ?? user.email ?? "Ученик";
-  const lessons = catalog().flatMap(module => module.lessons);
+  const modules=catalog();
+  const lessons = modules.flatMap(module => module.lessons);
   const openings = openingCourses.flatMap(course => course.chapters.map((lesson) => ({
     id: lessonId(course.id, lesson.number), title: lesson.title, free: course.free,
   })));
@@ -117,6 +119,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{payment
     <nav className="account-jumps" aria-label="Разделы кабинета">
       <a href="#account-tactics">Статистика</a>
       <a href="#chess-profile">Анализ профиля</a>
+      <a href="#learning-map">Карта прогресса</a>
       <a href="#account-history">История уроков</a>
       <Link href="/training?daily=1">Задача дня <ArrowRight size={15} aria-hidden/></Link>
     </nav>
@@ -169,6 +172,42 @@ export default async function Page({searchParams}:{searchParams:Promise<{payment
       </section>
     </div>
 
+    <section id="learning-map" className="account-card asc-map">
+      <h2>Карта прогресса</h2>
+      {!progress.error&&<>
+      <p>Основная программа · Светлые сегменты означают пройденные уроки. Выбери модуль, чтобы продолжить.</p>
+      <div className="asc-modules">{modules.filter(m=>m.lessons.length).map(m=>{
+        const count=m.lessons.filter(l=>completed.has(l.id)).length;
+        const next=m.lessons.find(l=>!completed.has(l.id))??m.lessons[0];
+        return <Link key={m.id} prefetch={false} href={"/academy/"+next.id} data-complete={count===m.lessons.length}>
+          <span>{m.id}. {m.title}</span><b>{count}/{m.lessons.length}</b>
+          <span className="asc-segments">{m.lessons.map(l=><i key={l.id} data-complete={completed.has(l.id)}/>)}</span>
+        </Link>
+      })}</div>
+      <details><summary>Дебютные курсы</summary><div className="asc-modules">{openingCourses.map(c=>{
+        const ids=c.chapters.map(x=>lessonId(c.id,x.number));
+        const count=ids.filter(id=>completed.has(id)).length;
+        return <Link prefetch={false} key={c.id} href={"/academy/openings/"+c.id}><span>{c.title}</span><b>{count}/{ids.length}</b>
+        <span className="asc-segments">{ids.map(id=><i key={id} data-complete={completed.has(id)}/>)}</span></Link>
+      })}</div></details>
+      </>}
+      {!!skills.data?.length&&<details><summary>Точность по темам</summary>
+      <div className="asc-skills">{skills.data.filter(s=>s.attempts&&THEMES[s.motif]).sort((a,b)=>a.successes/a.attempts-b.successes/b.attempts).map(s=>
+        <div key={s.motif}><Link href={trainingLink(s.motif,rating)}>{THEMES[s.motif]}</Link><progress aria-label={THEMES[s.motif]} value={s.successes} max={s.attempts}/>{s.successes} / {s.attempts}</div>)}</div></details>}
+      <h3>Последние тесты</h3>
+      {tests.error?<p>Не удалось загрузить попытки.</p>:tests.data?.length?
+      <div className="asc-history">{tests.data.slice().reverse().map((t,i)=>{
+        const d=new Date(t.created_at);
+        const title=(titles.get(t.lesson_id)??t.lesson_id)+" · "+date.format(d)+" · "+t.score+"%";
+        return <Link key={i} href={"/academy/"+t.lesson_id} prefetch={false} title={title} aria-label={title}>
+        <b>{t.score}%</b><i style={{height:Math.max(2,t.score)+"px"}}/><small>{d.toLocaleDateString("ru-RU",{day:"2-digit",month:"2-digit",timeZone:"Europe/Moscow"})}</small></Link>
+      })}</div>:<p>Здесь появятся результаты сохранённых попыток.</p>}
+      {nextLesson&&<div className="asc-path">
+        <Link href={"/academy/"+nextLesson.id}>1 · {nextLesson.title}</Link>
+        <Link href={trainingLink(weak?.motif??"",rating)}>2 · {weak?THEMES[weak.motif]:"Практика тактики"}</Link>
+        <Link href="/analysis">3 · Разбор своей партии →</Link>
+      </div>}
+    </section>
     <section className="account-tactics" aria-labelledby="account-tactics">
       <div className="account-tactics-heading">
         <h2 id="account-tactics">Статистика тренировок</h2>

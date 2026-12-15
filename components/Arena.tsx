@@ -1,9 +1,11 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronRight, Lightbulb, RotateCcw, Target, Timer, Flame, Repeat2 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import dynamic from "next/dynamic";
 import { difficulties, trainingOptions } from "@/lib/training";
+import {playLine} from "./Diagrams";
+import {LineCheck} from "./LineCheck";
 import { THEMES } from "@/lib/levels";
 import { fromFen, playUci, side } from "@/lib/chess";
 const loadBoard = () => import("./Board").then(module => module.Board);
@@ -50,6 +52,18 @@ export default function Arena({initial}:{initial:ReturnType<typeof trainingOptio
   const [daily,setDaily]=useState(initial.daily);
   const [sync,setSync]=useState("");
   const [replay,setReplay]=useState<number|null>(null);
+  const [auto,animate]=useState(false);
+  const [miss,mistake]=useState<{fen:string;move:string}>();
+  const solution=useMemo(()=>{
+    if(!puzzle||state==="ready")return [];
+    return playLine(puzzle.fen,state==="solved"&&puzzle.moves.length===1?played:puzzle.moves);
+  },[puzzle,state,played]);
+  const frame=solution[replay??solution.length-1];
+  useEffect(()=>{
+    if(!auto||!puzzle||busy||replay===null||replay>=puzzle.moves.length){animate(false);return}
+    const timer=setTimeout(()=>showStep(replay+1),1850);
+    return ()=>clearTimeout(timer);
+  },[auto,replay,puzzle,busy]);
   const [run,setRun]=useState(0);
   const recent=useRef<string[]>([]);
   const begin=useRef(Date.now());
@@ -59,7 +73,7 @@ export default function Arena({initial}:{initial:ReturnType<typeof trainingOptio
   async function load(nextTag=tag,nextRating=rating,isDaily=daily,newSeries=false) {
     if(busyRef.current)return;
     busyRef.current=true;
-    const token=++sequence.current;
+    const token=++sequence.current;animate(false);
     setBusy(true);setError("");setFeedback("");
     try{
       const qs=new URLSearchParams({tag:nextTag,rating:String(nextRating),exclude:isDaily?"":recent.current.join(","),daily:isDaily?"1":"0"});
@@ -72,7 +86,7 @@ export default function Arena({initial}:{initial:ReturnType<typeof trainingOptio
         setScore(0);setStats({attempts:0,correct:0});setEnded(false);setSync("");
         if(mode==="rush"){deadline.current=Date.now()+180000;setSeconds(180);setRun(n=>n+1);}
       }
-      setReplay(null);setSync("");setPuzzle(x);setFen(x.fen);setStep(0);setState("ready");setHinted(false);setPlayed([]);setMarked("");setFlip(side(x.fen)==="Чёрные");
+      mistake(undefined);animate(false);setReplay(null);setSync("");setPuzzle(x);setFen(x.fen);setStep(0);setState("ready");setHinted(false);setPlayed([]);setMarked("");setFlip(side(x.fen)==="Чёрные");
       recent.current=[x.id,...recent.current].slice(0,40);
       begin.current=Date.now();
     }catch(e){if(token===sequence.current)setError(e instanceof Error && /[А-Яа-я]/.test(e.message) ? e.message : "Не удалось загрузить задачу. Проверь соединение и попробуй ещё раз.");}
@@ -113,11 +127,13 @@ export default function Arena({initial}:{initial:ReturnType<typeof trainingOptio
     const game=fromFen(fen);
     const m=playUci(game,value);
     if(value!==puzzle.moves[step]&&!(step===0&&puzzle.tags.includes("mateIn1")&&game.isCheckmate())){
+      mistake({fen,move:value});
       if(mode==="survival"){setState("failed");void save([...played,value],true,false);setEnded(true);}
       else{setHinted(true);}
       setFeedback(m.san+" не совпадает с линией задачи. "+(mode==="survival"?"Серия закончилась.":"Проверь форсирующие ходы и ответ соперника."));
       return false;
     }
+    if(state==="ready"&&step+2<puzzle.moves.length)mistake(undefined);
     const list=[...played,value];
     setPlayed(list);
     let next=step+1;
@@ -140,23 +156,32 @@ export default function Arena({initial}:{initial:ReturnType<typeof trainingOptio
   }
   function showStep(index:number){
     if(!puzzle)return;
-    const g=fromFen(puzzle.fen);
-    for(const move of puzzle.moves.slice(0,index))playUci(g,move);
-    setReplay(index);setFen(g.fen());setMarked(puzzle.moves[index-1]??"");
+    const next=solution[index];if(!next)return;
+    setReplay(index);setFen(next.fen);setMarked(next.move);
   }
   return <div>
     <div className="modebar">{MODES.map(m=><button key={m.id} disabled={busy} aria-pressed={mode===m.id&&!daily} className={mode===m.id&&!daily?"selected":""} onClick={()=>select(m.id)}><m.icon size={17}/>{m.title}</button>)}
       <button disabled={busy} aria-pressed={daily} className={daily?"selected":""} onClick={()=>select("practice",true)}>Задача дня</button>
     </div>
     <div className="workbench">
-      <div>{puzzle?<Board key={puzzle.id} fen={fen} flipped={flipped} marked={marked} onMove={state==="ready"&&!ended&&!busy?move:undefined}/>:
+      <div>{puzzle?<Board guide={frame} key={puzzle.id} fen={fen} flipped={flipped} marked={marked} onMove={state==="ready"&&!ended&&!busy?move:undefined}/>:
         <div className="board-placeholder"><Target size={38}/><span>Выбери режим и начни тренировку</span></div>}
         {puzzle&&<div className="board-tools"><button className="iconbtn" title="Перевернуть доску" onClick={()=>setFlip(x=>!x)}><Repeat2 size={17}/></button><span>{state==="ready" && !ended?side(fen)+" ходят":replay!==null?"Ход "+replay+" из "+puzzle.moves.length:state==="failed"||state==="ready"?"Серия завершена":"Позиция после решения"}</span><a className="plain gold" href={"https://lichess.org/training/"+puzzle.id} target="_blank" rel="noreferrer">Lichess</a></div>}
-        {puzzle && state==="revealed" && <div className="board-tools">
-          <button type="button" className="plain gold" disabled={busy||replay===0} onClick={()=>showStep(0)}>В начало</button>
-          <button type="button" className="plain gold" disabled={busy||replay===0} onClick={()=>showStep((replay??puzzle.moves.length)-1)}>← Назад</button>
-          <button type="button" className="plain gold" disabled={busy||replay===null||replay===puzzle.moves.length} onClick={()=>showStep((replay??0)+1)}>Вперёд →</button>
-        </div>}
+        {puzzle && frame && state!=="ready" && <>
+        <div className="board-tools">
+          <button type="button" className="plain gold" disabled={busy||replay===0} onClick={()=>{animate(false);showStep(0)}}>В начало</button>
+          <button type="button" className="plain gold" disabled={busy||replay===0} onClick={()=>{animate(false);showStep((replay??puzzle.moves.length)-1)}}>← Назад</button>
+          <button type="button" className="plain gold" disabled={busy||replay===null||replay===puzzle.moves.length} onClick={()=>{animate(false);showStep((replay??0)+1)}}>Вперёд →</button>
+        </div>
+        <div className="asc-note">
+          <button className="plain gold" disabled={busy} onClick={()=>{
+           if(!auto&&(replay===null||replay===solution.length-1))showStep(0);animate(!auto);
+          }}>{auto?"Пауза":"▶ Воспроизвести решение"}</button>
+          <p><strong>{frame.san} {frame.title}</strong> · {frame.text}</p>
+          <div className="move-list">{solution.slice(1).map((f,i)=><button key={i} className={frame===f?"selected":""} onClick={()=>{animate(false);showStep(i+1)}}>{f.san}</button>)}</div>
+          {puzzle.tags.filter(t=>motifs[t]).slice(0,3).map(t=><p key={t}><b>{THEMES[t]}</b> · {motifs[t]}</p>)}
+        </div></>}
+        {puzzle&&miss&&<LineCheck key={miss.fen+miss.move} fen={miss.fen} move={miss.move} flip={flipped}/>}
       </div>
       <aside className="panel sidebar-panel">
         <span className="kicker">{daily?"ЗАДАЧА ДНЯ":"ТРЕНИРОВКА ТАКТИКИ"}</span>
@@ -176,3 +201,17 @@ export default function Arena({initial}:{initial:ReturnType<typeof trainingOptio
     </div>
   </div>;
 }
+
+const motifs:Record<string,string>={
+ fork:"Проследи за двумя красными стрелками от одной фигуры. Какую цель нельзя успеть защитить?",
+ pin:"Посмотри вдоль линии удара. Какая фигура окажется под боем, если передняя уйдёт?",
+ sacrifice:"Сравни материал до взятия и после. Проверь, что даёт следующий форсирующий ход.",
+ deflection:"Отмотай ответ соперника. Какое поле защитник перестал контролировать?",
+ attraction:"На какое поле пришлось пойти сопернику и чем оно опасно?",
+ skewer:"Посмотри, какая цель открывается за первой фигурой после её ухода.",
+ clearance:"Сравни два соседних кадра. Кто теперь может занять освобождённое поле?",
+ discoveredAttack:"Ищи вторую фигуру, которой ход открыл линию атаки.",
+ interference:"Какой защитник потерял связь с целью?",
+ backRankMate:"Проверь, какие свои пешки закрывают королю выход.",
+ doubleCheck:"Две фигуры дают шах одновременно. Уйти от него можно только ходом короля."
+};
