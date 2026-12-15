@@ -6,6 +6,8 @@ import { fromFen, playUci, side } from "@/lib/chess";
 import type { Lesson, GradeQuestion } from "@/lib/types";
 import Link from "next/link";
 import {Compare,SkillBars} from "./Diagrams";
+import {QualityIcon} from "./MoveQuality";
+import {useLineGrades} from "./LineGrades";
 import {LineCheck} from "./LineCheck";
 import {guideFrames} from "@/lib/position-guide";
 import VisualLesson from "./VisualLesson";
@@ -19,11 +21,12 @@ export function Replay({fen,line,branches=[],startAt=0}:{fen:string;line:string;
   const frames=useMemo(()=>guideFrames(fen,current,""),[fen,current]);
   const frame=frames[at];
   const jump=(n:number)=>{setAt(Math.max(0,Math.min(frames.length-1,n)));setVariation(undefined);};
+  const grades=useLineGrades(variation?undefined:frames,at,jump);
   return <div>
     {branches.length>0&&<label className="field small">Линия<select aria-label="Линия" value={branch} onChange={e=>{setBranch(+e.target.value);jump(startAt);}}>
       <option value="0">Основная</option>{branches.map((_,i)=><option key={i} value={i+1}>Вариант {i+1}</option>)}</select></label>}
     {startAt>0&&<button type="button" className="plain gold" onClick={()=>jump(startAt)}>К позиции выбора · {side(frames[startAt].fen).toLowerCase()} ходят</button>}
-    <Board guide={variation?undefined:frame} fen={variation||frame.fen} flipped={flipped} marked={variation?undefined:frame.move} onMove={move=>{
+    <Board quality={grades.at(at)} guide={variation?undefined:frame} fen={variation||frame.fen} flipped={flipped} marked={variation?undefined:frame.move} onMove={move=>{
       try{const b=fromFen(variation||frame.fen);playUci(b,move);setVariation(b.fen());return true;}catch{return false;}
     }}/>
     <div className="board-tools">
@@ -33,7 +36,8 @@ export function Replay({fen,line,branches=[],startAt=0}:{fen:string;line:string;
       <button className="iconbtn" title="Следующий ход" disabled={at===frames.length-1} onClick={()=>jump(at+1)}><ChevronRight size={19}/></button>
       <button className="iconbtn" title="Перевернуть доску" onClick={()=>setFlip(!flipped)}><Repeat2 size={17}/></button>
     </div>
-    <div className="move-list" aria-label="Ходы примера">{frames.slice(1).map((f,i)=><button key={i} className={at===i+1?"selected":""} onClick={()=>jump(i+1)}>{frames[i].fen.split(" ")[1]==="w"||i===0?<small>{frames[i].fen.split(" ")[5]}{frames[i].fen.split(" ")[1]==="w"?".":"…"}</small>:""} {f.san}</button>)}</div>
+    <div className="move-list" aria-label="Ходы примера">{frames.slice(1).map((f,i)=><button key={i} className={at===i+1?"selected":""} onClick={()=>jump(i+1)}>{frames[i].fen.split(" ")[1]==="w"||i===0?<small>{frames[i].fen.split(" ")[5]}{frames[i].fen.split(" ")[1]==="w"?".":"…"}</small>:""} {f.san} {grades.at(i+1)&&<QualityIcon code={grades.at(i+1)!}/>}</button>)}</div>
+    {grades.panel}
     {!variation&&<div className="asc-note"><strong>{frame.title}</strong><p>{frame.text}</p>
       {at>0&&<LineCheck key={at} fen={frames[at-1].fen} move={frame.move} flip={flipped} label="В линии"/>}
     </div>}
@@ -73,6 +77,7 @@ function Exam({id,questions,next}:{id:string;questions:Q[];next:string|null}) {
     {result.review.map((r,i)=><details key={r.id} open={!r.correct||undefined}>
       <summary>{r.correct?"Верно":"Проверь ещё раз"} · {questions[i].prompt}</summary>
       {questions[i].fen?<Compare fen={questions[i].fen!} left={[answers[r.id]]} right={[r.answer]} bad={!r.correct} labels={["Твой ход","Пример"]}/>:<p>Твой ответ · {answers[r.id]}</p>}
+      {questions[i].fen&&answers[r.id]&&<LineCheck fen={questions[i].fen!} move={answers[r.id]}/>}
       <p>{r.explanation}</p><p className="gold">Ответ · {r.answer}</p>
     </details>)}
     <div className="row">

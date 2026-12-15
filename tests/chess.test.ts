@@ -2,7 +2,8 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {fromFen,playUci,MATE,gameFromPgn,lineFrom} from "../lib/chess";
 import {catalog,getLesson,getPuzzles,lessonExam,checkAnswer} from "../lib/catalog";
-import {parseInfo,whiteValue,labelLoss} from "../lib/engine";
+import {grade} from "../lib/review";
+import {parseInfo,whiteValue} from "../lib/engine";
 import {diagnose,diagnostic} from "../lib/diagnostic";
 import {sameOrigin} from "../lib/http";
 test("Chess.js handles castle, promotion, en passant, stalemate and mate",()=>{
@@ -47,7 +48,7 @@ test("engine info parser and loss classes",()=>{
  const line=parseInfo("info depth 14 seldepth 18 multipv 2 score cp -58 nodes 212 pv e2e4 e7e5");
  assert.equal(line?.index,2);
  assert.equal(whiteValue(line!,MATE),-.58);
- assert.equal(labelLoss(3),"Грубая ошибка");
+ assert.equal(grade(3).title,"Зевок");
  assert.equal(parseInfo("info nodes 120"),null);
 });
 test("diagnostic grades a completed answer sheet",()=>{

@@ -1,5 +1,7 @@
 "use client";
 import {useEffect,useMemo,useRef,useState} from "react";
+import {useLineGrades} from "./LineGrades";
+import {QualityIcon} from "./MoveQuality";
 import {LineCheck} from "./LineCheck";
 import {Diagram,Marks,Compare} from "./Diagrams";
 import {ArrowRight,ChevronLeft,ChevronRight,Eye,EyeOff,Pause,Play,Repeat2,RotateCcw,BookOpen,TriangleAlert,Target} from "lucide-react";
@@ -86,6 +88,7 @@ export default function VisualLesson({lesson,id,active,exam}:Props){
  }
  const show=marks&&!training&&!variation;
  const done=training&&at===end;
+ const grades=useLineGrades(!training&&!variation?frames:undefined,at,i=>{jump(i);focusBoard()},()=>setPlaying(false));
  const turns=side(variation||f.fen);
  return <div className="visual-lesson">
 
@@ -100,7 +103,7 @@ export default function VisualLesson({lesson,id,active,exam}:Props){
     </button>
    </div>
    <div className="vl-board">
-    <Board flat fen={variation||f.fen} flipped={flip} marked={variation?undefined:f.move} onMove={autoReply||done?undefined:tryMove}/>
+    <Board flat quality={grades.at(at)} fen={variation||f.fen} flipped={flip} marked={variation?undefined:f.move} onMove={autoReply||done?undefined:tryMove}/>
     {show&&<svg className="vl-layer" aria-hidden="true" viewBox="0 0 8 8"><Marks f={f} flip={flip}/></svg>}
    </div>
    <div className="vl-controls">
@@ -137,7 +140,8 @@ export default function VisualLesson({lesson,id,active,exam}:Props){
       <Diagram f={frames[i]} flip={flip}/><b>{notation(frames,i)}</b>
     </button>)}</div>
     <div className="move-list vl-moves" aria-label="Ходы примера">{frames.slice(1).map((_,i)=>
-     <button key={i} aria-pressed={at===i+1} className={at===i+1?"selected":""} onClick={()=>{jump(i+1);focusBoard()}}>{notation(frames,i+1)}</button>)}</div>
+     <button key={i} aria-pressed={at===i+1} className={at===i+1?"selected":""} onClick={()=>{jump(i+1);focusBoard()}}>{notation(frames,i+1)} {grades.at(i+1)&&<QualityIcon code={grades.at(i+1)!}/>}</button>)}</div>
+    {grades.panel}
    </>}
    {!training&&end>base&&<div className="vl-solo">
     <span>Сыграть по памяти</span>

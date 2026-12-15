@@ -4,11 +4,13 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Clipboard, FileUp, FlipVertical2, Gauge, Link2, Play, RotateCcw, Square, Zap } from "lucide-react";
 import { CartesianGrid, ReferenceDot, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import {Compare,Mini,Movie} from "@/components/Diagrams";
+import {QualityTable,QualityIcon,QualityLabel} from "@/components/MoveQuality";
+import {qualityByCode} from "@/lib/move-quality";
 import { Board } from "@/components/Board";
 import { fromFen, playUci, START, side } from "@/lib/chess";
 import { engine } from "@/lib/engine";
 import { CONTROL, gameLink, PROVIDER, type PublicGame } from "@/lib/platforms";
-import { emptyReview, evaluationText, EXAMPLE, frameLabel, grade, phaseLabel, readPgn, reading, reviewedMoves, sanVariation, scoreText, terminalReading, type Reading, type ReviewGame } from "@/lib/review";
+import { emptyReview, evaluationText, EXAMPLE, frameLabel, analyzeFrames, type MoveReview, phaseLabel, readPgn, reading, sanVariation, scoreText, terminalReading, type Reading, type ReviewGame } from "@/lib/review";
 
 const SPEEDS = [
   { title: "Быстрый", depth: 10, time: 95 },
@@ -49,7 +51,7 @@ export default function GameReview({ initial, backToProfile, played }: { played?
   const boardArea = useRef<HTMLDivElement>(null);
 
   const frame = game.frames[cursor];
-  const moves = useMemo(() => reviewedMoves(game.frames, score), [game.frames, score]);
+  const [moves,setMoves]=useState<MoveReview[]>([]);
   const chart = useMemo(() => score.map((r, ply) => ({ ply, value: r?.value ?? null, label: frameLabel(game.frames[ply]) })), [game.frames, score]);
   const currentMove = moves.find(m => m.ply === cursor);
   const bestLine = cursor > 0 ? score[cursor - 1]?.pv ?? [] : [];
@@ -87,7 +89,7 @@ export default function GameReview({ initial, backToProfile, played }: { played?
     setCursor(Math.max(0, Math.min(game.frames.length - 1, ply)));
     setVariants([]);
     setCompare(false); setPreview(undefined);
-    if (revealBoard) boardArea.current?.scrollIntoView({ block: "nearest" });
+    if (revealBoard) boardArea.current?.scrollIntoView({ block: "start" });
   }
 
   function togglePreview() {
@@ -113,7 +115,7 @@ export default function GameReview({ initial, backToProfile, played }: { played?
       setCursor(0);
       setVariants([]);
       setCompare(false); setPreview(undefined);
-      setScore([]);
+      setScore([]); setMoves([]);
       setStatus("Партия загружена · " + (loaded.frames.length - 1) + " полуходов.");
       setError("");
     } catch (e) {
@@ -147,7 +149,7 @@ export default function GameReview({ initial, backToProfile, played }: { played?
   function clearBoard() {
     clearEngine();
     setGame(emptyReview()); setSource(undefined); setCursor(0); setPgn(""); setFlipped(false);
-    setScore([]); setVariants([]); setError(""); setStatus(""); setProgress(0); setOnly("all"); setCompare(false); setPreview(undefined);
+    setScore([]); setMoves([]); setVariants([]); setError(""); setStatus(""); setProgress(0); setOnly("all"); setCompare(false); setPreview(undefined);
   }
 
   function loadFen(event: FormEvent) {
@@ -175,7 +177,7 @@ export default function GameReview({ initial, backToProfile, played }: { played?
     setBusy(full ? "game" : "position"); setError(""); setProgress(0);
     setStatus(full ? "Stockfish анализирует партию…" : "Stockfish считает варианты…");
     setVariants([]);
-    if (full) setScore([]);
+    if (full) {setScore([]); setMoves([]);}
     try {
       running = engine();
       worker.current = running;
@@ -187,22 +189,15 @@ export default function GameReview({ initial, backToProfile, played }: { played?
         return;
       }
 
-      const values: (Reading | null)[] = [];
-      for (let ply = 0; ply < game.frames.length; ply++) {
-        const f = game.frames[ply];
-        const terminal = terminalReading(f.fen);
-        const line = terminal ? undefined : (await running.go(f.fen, 1, settings.depth, settings.time)).lines[0];
-        if (token !== generation.current) return;
-        values.push(terminal ?? (line ? reading(line, f.fen) : null));
-        if ((ply + 1) % 4 === 0 || ply + 1 === game.frames.length) {
-          setProgress(ply + 1);
-          setScore([...values]);
-        }
-      }
-      const target = reviewedMoves(game.frames, values)
+      const results=await analyzeFrames(running,game.frames,settings,(values,rows)=>{
+        if(token!==generation.current)return;
+        setProgress(values.length);setScore(values);setMoves(rows);
+      });
+      if(token!==generation.current)return;
+      const target = results
         .filter(m => only === "all" || m.side === only)
         .sort((a, b) => b.loss - a.loss)[0];
-      if (target && target.loss >= .65) {setCompare(false); setPreview(undefined);setCursor(target.ply);}
+      if (target) {setCompare(false); setPreview(undefined);setCursor(target.loss>=.65?target.ply:results[0].ply);}
       setStatus("Разбор готов.");
     } catch (e) {
       if (token === generation.current) { setError(e instanceof Error ? e.message : "Движок не ответил."); setStatus(""); }
@@ -232,8 +227,12 @@ export default function GameReview({ initial, backToProfile, played }: { played?
           <div className={"evaluation-bar" + (flipped ? " flipped" : "")} aria-label={boardScore ? "Оценка позиции " + evaluationText(boardScore) : "Оценка позиции ещё не рассчитана"}>
             <span style={{ height: Math.max(5, Math.min(95, 50 + (boardScore?.value ?? 0) * 3.5)) + "%" }}/>
           </div>
-          <Board best={dual?bestLine[0]:preview?.uci||active?.pv[0]} played={dual?frame.uci:undefined} fen={dual?game.frames[cursor-1].fen:preview?.fen || frame.fen || START} flipped={flipped} marked={dual?undefined:preview?.uci || frame.uci || undefined} theme="silver"/>
+          <Board quality={dual||preview?undefined:currentMove?.code} best={dual?bestLine[0]:preview?.uci||active?.pv[0]} played={dual?frame.uci:undefined} fen={dual?game.frames[cursor-1].fen:preview?.fen || frame.fen || START} flipped={flipped} marked={dual?undefined:preview?.uci || frame.uci || undefined} theme="silver"/>
         </div>
+        {currentMove&&!dual&&!preview&&<div className="mq-current">
+          <QualityLabel code={currentMove.code}/><strong>{currentMove.label}</strong>
+          <span>{evaluationText(score[cursor-1]!)} → {evaluationText(score[cursor]!)}</span>
+        </div>}
         {currentMove&&bestLine.length>0&&frame.uci!==bestLine[0]&&<>
           <button type="button" className="plain gold" aria-pressed={dual} onClick={()=>{setPreview(undefined);setCompare(!dual)}}>{dual?"Вернуть позицию после хода":"Сравнить стрелками на доске"}</button>
           {dual&&<div className="asc-key"><span>Пунктир · {frame.san}</span><span>Stockfish · {currentMove.best}</span></div>}
@@ -249,7 +248,7 @@ export default function GameReview({ initial, backToProfile, played }: { played?
         {readyGame && <div className="review-moves" aria-label="Ходы партии">
           {game.frames.slice(1).map((f, index) => {
             const ply = index + 1, m = moves.find(item => item.ply === ply);
-            return <button type="button" key={ply} aria-pressed={cursor === ply} className={m ? grade(m.loss).code : ""} onClick={() => jump(ply)}>{frameLabel(f)}</button>;
+            return <button type="button" key={ply} aria-pressed={cursor === ply} style={m?{color:qualityByCode[m.code].color}:undefined} onClick={() => jump(ply)}>{frameLabel(f)}{m&&<QualityIcon code={m.code}/>}</button>;
           })}
         </div>}
       </div>
@@ -268,10 +267,12 @@ export default function GameReview({ initial, backToProfile, played }: { played?
           </div>
           {busy === "game" && <div className="review-progress"><progress value={progress} max={game.frames.length} aria-label="Прогресс разбора"/><span>{progress} / {game.frames.length} позиций</span></div>}
           {(error || status) && <p className={error ? "bad studio-message" : "studio-message"} role={error ? "alert" : "status"}>{error || status}</p>}
+          {!!moves.length&&<QualityTable moves={moves} cursor={cursor} total={game.frames.length-1} jump={ply=>jump(ply,true)}/>}
           {currentMove && <div className="move-explanation">
-            <span className={"move-grade " + grade(currentMove.loss).code}>{grade(currentMove.loss).title}</span>
-            <strong>{currentMove.label}</strong>
-            <p>{phaseLabel(frame)} · оценка белых {scoreText(currentMove.before)} → {scoreText(currentMove.after)}</p>
+            <QualityLabel code={currentMove.code}/>
+            <strong>{currentMove.label} · {phaseLabel(frame)}</strong>
+            <p>{qualityByCode[currentMove.code].hint}</p>
+            <p>Оценка за белых {evaluationText(score[cursor-1]!)} → {evaluationText(score[cursor]!)}</p>
             {currentMove.best && currentMove.loss >= .65 && <>
               <p>Вариант Stockfish с предыдущей позиции · <b>{sanVariation(game.frames[cursor - 1].fen, bestLine)}</b></p>
               <button type="button" className="plain gold" aria-pressed={Boolean(preview)} onClick={togglePreview}>{preview ? "Вернуться к партии" : "Показать лучший ход"}</button>
@@ -280,7 +281,7 @@ export default function GameReview({ initial, backToProfile, played }: { played?
           {currentMove&&bestLine.length>0&&frame.uci!==bestLine[0]&&<div className="asc-note">
             <strong>Два продолжения</strong>
             <p>Слева ход партии и расчёт ответа, справа линия движка. Зелёная стрелка на большой доске показывает ход Stockfish.</p>
-            <Compare key={frame.fen+cursor} fen={game.frames[cursor-1].fen} left={[frame.uci,...(active?.pv??[]).slice(0,5)]} right={bestLine.slice(0,6)} bad labels={["Партия","Stockfish"]} flip={flipped}/>
+            <Compare key={frame.fen+cursor} fen={game.frames[cursor-1].fen} left={[frame.uci,...(active?.pv??[]).slice(0,5)]} right={bestLine.slice(0,6)} bad={currentMove.loss>=.65} labels={["Партия","Stockfish"]} flip={flipped}/>
           </div>}
           {!!active?.pv.length&&!preview&&!dual&&<details className="asc-note"><summary>Проследить ответ Stockfish</summary>
             <Movie key={frame.fen+active.pv[0]} fen={frame.fen} line={sanVariation(frame.fen,active.pv,8)} flip={flipped}/>
@@ -341,8 +342,11 @@ export default function GameReview({ initial, backToProfile, played }: { played?
             <YAxis domain={[-15,15]} ticks={[-10,-5,0,5,10]} width={33} tick={{fill:"#a6a6a6"}}/>
             <ReferenceLine y={0} stroke="#c6c6c6"/>
             <ReferenceLine x={cursor} stroke="#e6e6e6" strokeDasharray="4 4"/>
-            {critical.map(m=><ReferenceDot key={m.ply} x={m.ply} y={m.after} r={m.ply===cursor?6:4} fill={m.loss>=1.5?"#ef8b80":"#eee"} stroke="#181818" onClick={()=>jump(m.ply,true)}/>)}
-            <Tooltip formatter={v => [typeof v === "number" ? scoreText(v) : "—", "Оценка"]} labelFormatter={(p) => frameLabel(game.frames[Number(p)] || game.frames[0])} contentStyle={{background:"#242424",border:"1px solid #626262"}}/>
+            {critical.map(m=><ReferenceDot key={m.ply} x={m.ply} y={m.after} r={m.ply===cursor?6:4} fill={qualityByCode[m.code].color} stroke="#181818" onClick={()=>jump(m.ply,true)}/>)}
+            <Tooltip formatter={v => [typeof v === "number" ? scoreText(v) : "—", "Оценка"]} labelFormatter={(p) => {
+              const m=moves.find(move=>move.ply===Number(p));
+              return m?m.label+" · "+qualityByCode[m.code].title:frameLabel(game.frames[Number(p)] || game.frames[0]);
+            }} contentStyle={{background:"#242424",border:"1px solid #626262"}}/>
             <Line type="linear" dataKey="value" stroke="#ededed" strokeWidth={2} dot={false} activeDot={{r:5}} isAnimationActive={false}/>
           </LineChart>
         </ResponsiveContainer>
@@ -361,7 +365,7 @@ export default function GameReview({ initial, backToProfile, played }: { played?
         </div>
         {critical.length ? <div className="critical-list">{critical.map(m => <button key={m.ply} onClick={() => jump(m.ply, true)} type="button" aria-pressed={cursor === m.ply}>
           <Mini fen={game.frames[m.ply-1].fen} line={game.frames[m.ply].san} flip={flipped}/>
-          <span><strong>{m.label}</strong><small>{grade(m.loss).title}</small></span><b>−{m.loss.toFixed(2)}</b>
+          <span><strong>{m.label}</strong><small><QualityLabel code={m.code}/></small></span><b>−{m.loss.toFixed(2)}</b>
         </button>)}</div> : <p className="studio-message">В рассчитанных ходах для этой стороны нет потерь от 0,65 пешки.</p>}
         <p className="fine-note">Оценки приблизительные и зависят от глубины поиска.</p>
       </div>

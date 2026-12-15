@@ -1,5 +1,6 @@
 import { fromFen, gameFromPgn, playUci, START, uci } from "./chess";
-import type { EvalLine } from "./engine";
+import {classify,qualityByCode,lossGrade,type Quality} from "./move-quality";
+import type { engine, EvalLine } from "./engine";
 
 export type ReviewFrame = {
   fen: string;
@@ -9,8 +10,8 @@ export type ReviewFrame = {
   color: "w" | "b" | null;
 };
 export type ReviewGame = { frames: ReviewFrame[]; white: string; black: string; result: string; opening: string };
-export type Reading = { value: number; mate?: number; depth: number; pv: string[] };
-export type MoveReview = { ply: number; label: string; side: "w" | "b"; loss: number; before: number; after: number; best: string };
+export type Reading = { value: number; second?:number; mate?: number; depth: number; pv: string[] };
+export type MoveReview = { code:Quality; ply: number; label: string; side: "w" | "b"; loss: number; before: number; after: number; best: string };
 
 export const EXAMPLE = [
   '[Event "Учебная партия"]',
@@ -45,11 +46,13 @@ export function readPgn(raw: string): ReviewGame {
   };
 }
 
-export function reading(line: EvalLine, fen: string): Reading {
+export function reading(line: EvalLine, fen: string, alternative?:EvalLine): Reading {
   const sign = fen.split(" ")[1] === "w" ? 1 : -1;
   const mate = line.mate === undefined ? undefined : sign * line.mate;
   const value = mate !== undefined ? Math.sign(mate) * 15 : sign * Math.max(-13, Math.min(13, (line.cp ?? 0) / 100));
-  return { value, mate, depth: line.depth, pv: line.pv };
+  const second=alternative&&alternative.depth===line.depth&&alternative.pv[0]!==line.pv[0]
+    ? reading(alternative,fen).value : undefined;
+  return { value, mate, depth: line.depth, pv: line.pv, second };
 }
 
 export function terminalReading(fen: string): Reading | null {
@@ -76,26 +79,22 @@ export function evaluationText(value: Reading) {
   return value.mate !== undefined ? (value.mate > 0 ? "+" : "−") + "M" + Math.abs(value.mate) : scoreText(value.value);
 }
 
-export function grade(loss: number) {
-  return loss >= 3 ? { code: "blunder", title: "Зевок" }
-    : loss >= 1.5 ? { code: "mistake", title: "Ошибка" }
-    : loss >= .65 ? { code: "inaccuracy", title: "Неточность" }
-    : { code: "fine", title: "Без заметной потери" };
+export function grade(loss:number) {
+  return qualityByCode[lossGrade(loss)];
 }
 export function frameLabel(frame: ReviewFrame) {
   return frame.color ? frame.number + (frame.color === "w" ? ". " : "… ") + frame.san : "Старт";
 }
 
-export function reviewedMoves(frames: ReviewFrame[], scores: (Reading | null)[]) {
+export function reviewedMoves(frames: ReviewFrame[], scores: (Reading | null)[], first=1) {
   const moves: MoveReview[] = [];
-  for (let ply = 1; ply < frames.length; ply++) {
+  for (let ply = first; ply < Math.min(frames.length,scores.length); ply++) {
     const before = scores[ply - 1], after = scores[ply], frame = frames[ply];
     if (!before || !after || !frame.color) continue;
-    const sign = frame.color === "w" ? 1 : -1;
-    const loss = Math.max(0, (before.value - after.value) * sign);
+    const {loss,code}=classify(frames[ply-1].fen,frame.uci,before,after);
     moves.push({
       ply, label: frameLabel(frame), side: frame.color,
-      loss: Math.round(loss * 100) / 100, before: before.value, after: after.value,
+      code, loss, before: before.value, after: after.value,
       best: sanVariation(frames[ply - 1].fen, before.pv, 1),
     });
   }
@@ -107,4 +106,20 @@ export function phaseLabel(frame: ReviewFrame) {
   const board = fromFen(frame.fen);
   const remaining = board.board().flat().filter(p => p !== null && p.type !== "p" && p.type !== "k").length;
   return remaining <= 5 ? "Эндшпиль" : frame.number <= 10 ? "Дебют" : "Миттельшпиль";
+}
+
+export async function analyzeFrames(
+ sf:ReturnType<typeof engine>,frames:ReviewFrame[],settings:{depth:number;time:number},
+ update:(scores:(Reading|null)[],moves:MoveReview[])=>void
+){
+ const scores:(Reading|null)[]=[],moves:MoveReview[]=[];
+ for(let i=0;i<frames.length;i++){
+   const {fen}=frames[i];
+   const end=terminalReading(fen);
+   const lines=end?[]:(await sf.go(fen,2,settings.depth,settings.time)).lines;
+   scores.push(end??(lines[0]?reading(lines[0],fen,lines[1]):null));
+   if(i)moves.push(...reviewedMoves(frames,scores,i));
+   if((i+1)%4===0||i===frames.length-1)update([...scores],[...moves]);
+ }
+ return moves;
 }

@@ -13,6 +13,7 @@ import "./noir.css";
 import "./wallet.css";
 import "./visuals.css";
 import "./session.css";
+import "./move-quality.css";
 import {Symbols} from "@/components/Diagrams";
 import Motion from "@/components/Motion";
 

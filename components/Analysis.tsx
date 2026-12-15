@@ -1,7 +1,8 @@
 "use client";
-import { useEffect,useRef,useState } from "react";
+import { useEffect,useRef,useState,useMemo } from "react";
 import { ChevronLeft,ChevronRight,RotateCcw,Repeat2,Zap,Clipboard,FolderOpen } from "lucide-react";
-import { ResponsiveContainer,LineChart,Line,XAxis,YAxis,Tooltip,ReferenceLine } from "recharts";
+import {useLineGrades} from "./LineGrades";
+import {QualityIcon} from "./MoveQuality";
 import dynamic from "next/dynamic";
 import {Movie} from "./Diagrams";
 import {sanVariation,type ReviewGame} from "@/lib/review";
@@ -9,7 +10,7 @@ import {uci} from "@/lib/chess";
 const GameReview=dynamic(()=>import("./analysis/GameReview"));
 import { Board } from "./Board";
 import { fromFen, gameFromPgn,playUci, resultLabel,START,side } from "@/lib/chess";
-import { engine,type EvalLine,whiteValue,labelLoss } from "@/lib/engine";
+import { engine,type EvalLine,whiteValue } from "@/lib/engine";
 type Frame={fen:string;san:string};
 type Run=ReturnType<typeof engine>;
 const sample="1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d4 exd4 6. cxd4 Bb4+ 7. Nc3 Nxe4 8. O-O Bxc3 9. d5 Bf6 10. Re1 Ne7 11. Rxe4 d6 *";
@@ -26,7 +27,7 @@ export default function Analysis({gameMode=false}:{gameMode?:boolean}) {
  const [depth,setDepth]=useState(13);
  const [lines,setLines]=useState<EvalLine[]>([]);
  const [busy,setBusy]=useState(false);
- const [graph,setGraph]=useState<{n:number;eval:number}[]>([]);
+
  const [importUser,setImportUser]=useState("");
  const [imported,setImported]=useState<{id:string;title:string;pgn:string}[]>([]);
  const worker=useRef<Run|null>(null);
@@ -34,7 +35,7 @@ export default function Analysis({gameMode=false}:{gameMode?:boolean}) {
  const at=frames[cursor];
  const game=fromFen(at.fen);
  useEffect(()=>()=>{runId.current++;worker.current?.close();},[]);
- function resetAnalysis(){runId.current++;worker.current?.close();worker.current=null;setBusy(false);setLines([]);setGraph([]);}
+ function resetAnalysis(){runId.current++;worker.current?.close();worker.current=null;setBusy(false);setLines([]);}
  function loadPgn(raw:string) {
    try {
      const g=gameFromPgn(raw);
@@ -63,32 +64,19 @@ export default function Analysis({gameMode=false}:{gameMode?:boolean}) {
  }
  async function calculate(full:boolean,source=frames,reply=false) {
    if(worker.current)return;
-   setError("");setBusy(true);setStatus(full?"Считаем позиции партии…":reply?"Stockfish думает…":"Считаем позицию…");
+   if(full){endGame();return}
+   setError("");setBusy(true);setStatus(reply?"Stockfish думает…":"Считаем позицию…");
    const token=++runId.current;
    let sf:Run|undefined;
    try{
      sf=engine();worker.current=sf;
-     if(full){
-       setGraph([]);setLines([]);
-       const points=[];
-       for(let n=0;n<source.length;n++){
-         const f=source[n].fen;
-         const g=fromFen(f);
-         const value=g.isCheckmate()?(g.turn()==="w"?-15:15):g.isDraw()?0:whiteValue((await sf.go(f,1,Math.min(depth,14),220)).lines[0],f);
-         if(token!==runId.current)return;
-         points.push({n,eval:Number(value.toFixed(2))});
-         if(n%4===0||n===source.length-1){setGraph([...points]);setStatus((n+1)+" / "+source.length+" позиций");}
-       }
-       setStatus("График готов. Выбери ход, чтобы увидеть оценку и потери.");
-     }else{
-       const f=reply?source.at(-1)!.fen:at.fen;
-       const output=await sf.go(f,reply?1:3,depth,reply?520:2200);
-       if(token!==runId.current)return;
-       if(reply && output.best && output.best!=="(none)"){
-         const g=fromFen(f),m=playUci(g,output.best);
-         setFrames([...source,{fen:g.fen(),san:m.san}]);setCursor(source.length);setStatus(resultLabel(g)||"Твой ход.");
-       }else{setLines(output.lines);setStatus(output.lines.length?"Позиция оценена.":"Движок не нашёл вариантов.");}
-     }
+     const f=reply?source.at(-1)!.fen:at.fen;
+     const output=await sf.go(f,reply?1:3,depth,reply?520:2200);
+     if(token!==runId.current)return;
+     if(reply && output.best && output.best!=="(none)"){
+       const g=fromFen(f),m=playUci(g,output.best);
+       setFrames([...source,{fen:g.fen(),san:m.san}]);setCursor(source.length);setStatus(resultLabel(g)||"Твой ход.");
+     }else{setLines(output.lines);setStatus(output.lines.length?"Позиция оценена.":"Движок не нашёл вариантов.");}
    }catch(e){if(token===runId.current){setError((e as Error).message);setStatus("");}}
    finally{sf?.close();if(token===runId.current){worker.current=null;setBusy(false);}}
  }
@@ -114,11 +102,16 @@ export default function Analysis({gameMode=false}:{gameMode?:boolean}) {
      return {...f,uci:m?uci(m):"",color:m?.color??null,number:m?+m.before.split(" ")[5]:0};
    })});
  }
+ const steps=useMemo(()=>{
+   if(review||(!coach&&gameMode))return undefined;
+   const board=fromFen(frames[0].fen);
+   return frames.map((f,i)=>({...f,move:i?uci(board.move(f.san)):""}));
+ },[frames,review,coach,gameMode]);
+ const grades=useLineGrades(steps,cursor,jump);
  if(review)return <><button className="button secondary small" onClick={()=>{resetAnalysis();setFrames([{fen:START,san:""}]);setCursor(0);setStatus("");setError("");finish(undefined)}}>Новая партия</button><GameReview played={review}/></>;
- const delta=cursor>0&&graph[cursor]&&graph[cursor-1]?(graph[cursor-1].eval-graph[cursor].eval)*(cursor%2===1?(frames[0].fen.split(" ")[1]==="w"?1:-1):(frames[0].fen.split(" ")[1]==="w"?-1:1)):null;
  return <div className="workbench">
   <div>
-   <Board best={coach||!gameMode?lines[0]?.pv[0]:undefined} fen={at.fen} flipped={flipped} onMove={busy?undefined:play}/>
+   <Board quality={grades.at(cursor)} marked={steps?.[cursor]?.move} best={coach||!gameMode?lines[0]?.pv[0]:undefined} fen={at.fen} flipped={flipped} onMove={busy?undefined:play}/>
    <div className="board-tools">
      <button className="iconbtn" title="Сбросить доску" onClick={()=>{resetAnalysis();setFrames([{fen:START,san:""}]);setCursor(0);setStatus("");setError("");}}><RotateCcw size={17}/></button>
      <button title="Предыдущий ход" className="iconbtn" disabled={busy||cursor===0} onClick={()=>jump(cursor-1)}><ChevronLeft size={17}/></button>
@@ -126,9 +119,8 @@ export default function Analysis({gameMode=false}:{gameMode?:boolean}) {
      <button title="Следующий ход" className="iconbtn" disabled={busy||cursor===frames.length-1} onClick={()=>jump(cursor+1)}><ChevronRight size={17}/></button>
      <button title="Перевернуть доску" className="iconbtn" onClick={()=>setFlip(!flipped)}><Repeat2 size={17}/></button>
    </div>
-   <div className="move-list">{frames.slice(1).map((f,i)=><button disabled={busy} key={i} className={cursor===i+1?"selected":""} onClick={()=>jump(i+1)}>{i%2===0?Math.floor(i/2)+1+". ":""}{f.san}</button>)}</div>
-   {!!graph.length&&<div className="panel graph"><h3>Оценка в пользу белых</h3><ResponsiveContainer width="100%" height={180}><LineChart data={graph}><XAxis dataKey="n" stroke="#9a9a9a"/><YAxis width={35} domain={[-15,15]} stroke="#9a9a9a"/><ReferenceLine y={0} stroke="#656565"/><Tooltip contentStyle={{background:"#191919"}}/><Line dataKey="eval" stroke="#d6d6d6" dot={false} isAnimationActive={false}/></LineChart></ResponsiveContainer>
-    <p className="muted">{delta!==null?labelLoss(delta)+" · потеря "+Math.max(0,delta).toFixed(2):"Перейди к ходу, чтобы увидеть классификацию."} Оценки приблизительные.</p></div>}
+   <div className="move-list">{frames.slice(1).map((f,i)=><button disabled={busy} key={i} className={cursor===i+1?"selected":""} onClick={()=>jump(i+1)}>{i%2===0?Math.floor(i/2)+1+". ":""}{f.san} {grades.at(i+1)&&<QualityIcon code={grades.at(i+1)!}/>}</button>)}</div>
+   {!busy&&grades.panel}
   </div>
   <div className="panel sidebar-panel">
    <span className="kicker">STOCKFISH 19 · WASM</span><h2>{gameMode?"Партия с компьютером":"Анализ позиции"}</h2>

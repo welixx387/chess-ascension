@@ -39,12 +39,18 @@ export function engine() {
   return {close,async go(fen:string,multipv:number,depth:number,ms:number) {
     await ready;
     const values=new Map<number,EvalLine>();
+    let complete:EvalLine[]=[];
     worker.postMessage("setoption name MultiPV value "+multipv);
     worker.postMessage("position fen "+fen);
     const best=await query("go depth "+depth+" movetime "+ms,line=>line.startsWith("bestmove"),line=>{
-      const value=parseInfo(line);if(value&&!/\b(?:upperbound|lowerbound)\b/.test(line))values.set(value.index,value);
+      const value=parseInfo(line);if(value&&!/\b(?:upperbound|lowerbound)\b/.test(line)){
+        values.set(value.index,value);
+        if(value.index===multipv&&values.size===multipv&&[...values.values()].every(v=>v.depth===value.depth)){
+          complete=[...values.values()].sort((a,b)=>a.index-b.index);
+        }
+      }
     });
-    return {best:best.split(" ")[1],lines:[...values.values()].sort((a,b)=>a.index-b.index)};
+    return {best:best.split(" ")[1],lines:complete.length&&complete[0].pv[0]===best.split(" ")[1]?complete:[...values.values()].sort((a,b)=>a.index-b.index)};
   }};
 }
 export function whiteValue(line:EvalLine|undefined,fen:string) {
@@ -52,4 +58,3 @@ export function whiteValue(line:EvalLine|undefined,fen:string) {
   const sign=fen.split(" ")[1]==="w"?1:-1;
   return sign*(line.mate===undefined?(line.cp||0)/100:Math.sign(line.mate)*15);
 }
-export function labelLoss(v:number){return v>=3?"Грубая ошибка":v>=1.5?"Ошибка":v>=0.65?"Неточность":"Без заметной потери";}

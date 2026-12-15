@@ -7,6 +7,8 @@ import {climb,modes,pickMode,reviewTheme,streak,type Attempt,type Puzzle,type Mo
 import {THEMES} from "@/lib/levels";
 import {fromFen,playUci,side} from "@/lib/chess";
 import {Mini,playLine} from "./Diagrams";
+import {useLineGrades} from "./LineGrades";
+import {QualityIcon} from "./MoveQuality";
 import {LineCheck} from "./LineCheck";
 import {ModeArt,Metal} from "./ModeArt";
 import {Board} from "./Board";
@@ -75,6 +77,8 @@ export default function Arena({initial,first}:{initial:ReturnType<typeof trainin
    const next=solution[index];if(!next)return;
    setReplay(index);setFen(next.fen);setMarked(next.move);
  }
+ const grades=useLineGrades(puzzle&&retry===null&&frame?solution:undefined,replay??solution.length-1,
+   i=>{animate(false);showStep(i);focusStage()},()=>{animate(false);setReplay(replay??solution.length-1)});
  useEffect(()=>{
    if(!auto||busy||replay===null||replay>=solution.length-1){animate(false);return}
    const timer=setTimeout(()=>showStep(replay+1),1700);
@@ -252,7 +256,7 @@ export default function Arena({initial,first}:{initial:ReturnType<typeof trainin
       <span>{puzzle.rating} <button className="arena-icon" title="Перевернуть доску" onClick={()=>setFlip(x=>!x)}><Repeat2 size={17}/></button></span>
     </div>
     <div className="arena-board" data-outcome={state} data-wrong={!!miss&&state==="ready"&&feedback.includes("не совпадает")}>
-     <Board flat theme="silver" guide={frame} key={puzzle.id} fen={fen} flipped={flipped} marked={marked} onMove={state==="ready"&&!ended&&!busy&&!waiting?move:undefined}/>
+     <Board flat theme="silver" quality={grades.at(replay??solution.length-1)} guide={frame} key={puzzle.id} fen={fen} flipped={flipped} marked={marked} onMove={state==="ready"&&!ended&&!busy&&!waiting?move:undefined}/>
     </div>
     {frame&&<div className="board-tools">
      <button className="plain" disabled={busy||replay===0} onClick={()=>{animate(false);showStep(0)}}>В начало</button>
@@ -263,7 +267,7 @@ export default function Arena({initial,first}:{initial:ReturnType<typeof trainin
      <button className="plain" disabled={busy} onClick={()=>{
        if(!auto&&(replay===null||replay===solution.length-1))showStep(0);animate(!auto);
      }}>{auto?"Пауза":"▶ Воспроизвести решение"}</button>
-     <div className="move-list">{solution.slice(1).map((f,i)=><button key={i} className={frame===f?"selected":""} onClick={()=>{animate(false);showStep(i+1)}}>{f.san}</button>)}</div>
+     <div className="move-list">{solution.slice(1).map((f,i)=><button key={i} className={frame===f?"selected":""} onClick={()=>{animate(false);showStep(i+1)}}>{f.san} {grades.at(i+1)&&<QualityIcon code={grades.at(i+1)!}/>}</button>)}</div>
     </div>}
    </div>
    <aside className="arena-desk">
@@ -295,6 +299,7 @@ export default function Arena({initial,first}:{initial:ReturnType<typeof trainin
     {frame&&<div className="arena-tip"><b>{frame.san} {frame.title}</b><p>{frame.text}</p>
       {puzzle.tags.filter(t=>motifs[t]).slice(0,2).map(t=><p key={t}><b>{THEMES[t]}</b> · {motifs[t]}</p>)}
     </div>}
+    {frame&&grades.panel}
     {miss&&<LineCheck key={miss.fen+miss.move} fen={miss.fen} move={miss.move} flip={flipped}/>}
     {count>0&&!ended&&!daily&&<button className="plain arena-finish" disabled={busy||waiting} onClick={()=>{setEnded(true);animate(false);if(state==="ready")setFeedback("")}}>Завершить серию</button>}
     {ended&&count>0&&<div className="arena-history">
