@@ -11,6 +11,8 @@ import "./account.css";
 import "@fontsource-variable/playfair-display/wght-italic.css";
 import "./noir.css";
 import "./wallet.css";
+import "./visuals.css";
+import {Symbols} from "@/components/Diagrams";
 import Motion from "@/components/Motion";
 
 export const metadata: Metadata = {
@@ -42,7 +44,7 @@ export default function Root({ children }: { children: React.ReactNode }) {
     <header className="site-header">
       <div className="wrap header-inner"><Brand/><SiteNav/></div>
     </header>
-    <Motion/><main id="main">{children}</main>
+    <Symbols/><Motion/><main id="main">{children}</main>
     <footer className="site-footer">
       <div className="wrap footer-inner">
         <div className="footer-brand"><Brand/><p>Интерактивная шахматная академия</p></div>

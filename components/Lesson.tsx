@@ -2,9 +2,12 @@
 import { useMemo, useState } from "react";
 import { ArrowLeft, ChevronLeft, ChevronRight, RotateCcw, Repeat2 } from "lucide-react";
 import { Board } from "./Board";
-import { fromFen, lineFrom, playUci, side } from "@/lib/chess";
+import { fromFen, playUci, side } from "@/lib/chess";
 import type { Lesson, GradeQuestion } from "@/lib/types";
 import Link from "next/link";
+import {Compare,SkillBars} from "./Diagrams";
+import {LineCheck} from "./LineCheck";
+import {guideFrames} from "@/lib/position-guide";
 import VisualLesson from "./VisualLesson";
 
 export function Replay({fen,line,branches=[],startAt=0}:{fen:string;line:string;branches?:string[];startAt?:number}) {
@@ -13,14 +16,14 @@ export function Replay({fen,line,branches=[],startAt=0}:{fen:string;line:string;
   const [flipped,setFlip]=useState(false);
   const [variation,setVariation]=useState<string>();
   const current=[line,...branches][branch];
-  const frames=useMemo(()=>lineFrom(fen,current),[fen,current]);
+  const frames=useMemo(()=>guideFrames(fen,current,""),[fen,current]);
   const frame=frames[at];
   const jump=(n:number)=>{setAt(Math.max(0,Math.min(frames.length-1,n)));setVariation(undefined);};
   return <div>
     {branches.length>0&&<label className="field small">Линия<select aria-label="Линия" value={branch} onChange={e=>{setBranch(+e.target.value);jump(startAt);}}>
       <option value="0">Основная</option>{branches.map((_,i)=><option key={i} value={i+1}>Вариант {i+1}</option>)}</select></label>}
     {startAt>0&&<button type="button" className="plain gold" onClick={()=>jump(startAt)}>К позиции выбора · {side(frames[startAt].fen).toLowerCase()} ходят</button>}
-    <Board fen={variation||frame.fen} flipped={flipped} marked={variation?undefined:frame.move} onMove={move=>{
+    <Board guide={variation?undefined:frame} fen={variation||frame.fen} flipped={flipped} marked={variation?undefined:frame.move} onMove={move=>{
       try{const b=fromFen(variation||frame.fen);playUci(b,move);setVariation(b.fen());return true;}catch{return false;}
     }}/>
     <div className="board-tools">
@@ -31,6 +34,9 @@ export function Replay({fen,line,branches=[],startAt=0}:{fen:string;line:string;
       <button className="iconbtn" title="Перевернуть доску" onClick={()=>setFlip(!flipped)}><Repeat2 size={17}/></button>
     </div>
     <div className="move-list" aria-label="Ходы примера">{frames.slice(1).map((f,i)=><button key={i} className={at===i+1?"selected":""} onClick={()=>jump(i+1)}>{frames[i].fen.split(" ")[1]==="w"||i===0?<small>{frames[i].fen.split(" ")[5]}{frames[i].fen.split(" ")[1]==="w"?".":"…"}</small>:""} {f.san}</button>)}</div>
+    {!variation&&<div className="asc-note"><strong>{frame.title}</strong><p>{frame.text}</p>
+      {at>0&&<LineCheck key={at} fen={frames[at-1].fen} move={frame.move} flip={flipped} label="В линии"/>}
+    </div>}
     {variation&&<button className="plain gold" onClick={()=>setVariation(undefined)}>Вернуться к примеру</button>}
   </div>;
 }
@@ -63,8 +69,10 @@ function Exam({id,questions,next}:{id:string;questions:Q[];next:string|null}) {
     <div className="grade">{result.grade}</div>
     <h3>{result.correct} из {result.total} · {result.score}%</h3>
     <p>{result.saved?"Результат сохранён в профиле.":"Результат текущей сессии."} {result.score<80?"Повтори темы, где были ошибки.":"Основные идеи усвоены. Усложни тренировку на доске."}</p>
+    <SkillBars rows={result.review.map((r,i)=>({correct:r.correct,skill:questions[i].fen?r.id.startsWith("p-")?"Тактика":"Ходы урока":"Теория"}))}/>
     {result.review.map((r,i)=><details key={r.id} open={!r.correct||undefined}>
       <summary>{r.correct?"Верно":"Проверь ещё раз"} · {questions[i].prompt}</summary>
+      {questions[i].fen?<Compare fen={questions[i].fen!} left={[answers[r.id]]} right={[r.answer]} bad={!r.correct} labels={["Твой ход","Пример"]}/>:<p>Твой ответ · {answers[r.id]}</p>}
       <p>{r.explanation}</p><p className="gold">Ответ · {r.answer}</p>
     </details>)}
     <div className="row">

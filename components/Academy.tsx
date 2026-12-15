@@ -4,7 +4,9 @@ import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { BookOpen, Lock, ChevronDown, Search } from "lucide-react";
 import { LEVELS } from "@/lib/levels";
-import type {Module} from "@/lib/types";
+import type {Module as Base} from "@/lib/types";
+import {Mini} from "./Diagrams";
+type Module=Omit<Base,"lessons">&{lessons:(Base["lessons"][number]&{preview?:{fen:string;line:string};done?:boolean;unlocked?:boolean})[]};
 export function FilteredAcademy({modules}:{modules:Module[]}) {
   const values = useSearchParams().getAll("level");
   const index = values.length === 1 && /^\d+$/.test(values[0]) ? Number(values[0]) : -1;
@@ -21,16 +23,19 @@ function count(n:number){
 
 function Section({module:m,expanded}:{module:Module;expanded:boolean}){
   const [open,setOpen]=useState(expanded);
+  const completed=m.lessons.filter(l=>l.done).length;
   return <details className="module" open={open} onToggle={e=>setOpen(e.currentTarget.open)}>
     <summary>
-      <span className="module-no">{String(m.id).padStart(2,"0")}</span>
-      <span><strong>{m.title}</strong><small>{LEVELS[m.level][0]} · {count(m.lessons.length)}</small></span>
+      {m.lessons[0]?.preview&&<Mini {...m.lessons[0].preview}/>}
+      <span><strong>{String(m.id).padStart(2,"0")} · {m.title}</strong><small>{LEVELS[m.level][0]} · {count(m.lessons.length)}{m.lessons[0]?.done!==undefined&&" · Освоено "+completed+" из "+m.lessons.length}</small>
+      {m.lessons[0]?.done!==undefined&&<span className="asc-segments">{m.lessons.map(l=><i key={l.id} data-complete={l.done}/>)}</span>}</span>
       <ChevronDown size={18} aria-hidden/>
     </summary>
     {open&&<div className="module-lessons">{m.lessons.map(l=>
       <Link prefetch={false} key={l.id} href={"/academy/"+l.id}>
-        {l.free?<BookOpen size={16} aria-hidden/>:<Lock size={15} aria-hidden/>}
-        <span>{l.title}</span><small>{l.free?"Бесплатно":"PRO / LIFETIME"}</small>
+        {l.preview&&<Mini {...l.preview}/>}
+        {l.unlocked?<BookOpen size={16} aria-hidden/>:<Lock size={15} aria-hidden/>}
+        <span>{l.title}</span><small>{l.done?"✓ Освоен":l.free?"Бесплатно":l.unlocked?"Открыт":"PRO / LIFETIME · пример темы"}</small>
       </Link>)}</div>}
   </details>;
 }

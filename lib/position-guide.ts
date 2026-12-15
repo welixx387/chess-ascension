@@ -31,13 +31,35 @@ export function describe(frame:Frame,index:number,id:string) {
  const actor=to&&game.get(to);
  const targets=actor?pieces.filter(p=>p.color!==actor.color&&game.attackers(p.square,actor.color).includes(to))
    .sort((a,b)=>values[b.type]-values[a.type]).slice(0,2):[];
+ // Trace the line through an attacked piece up to the next occupied square.
+ let pin:{front:Square;behind:Square}|undefined;
+ if(actor&&"brq".includes(actor.type)){
+   for(const t of targets){
+     if(t.type==="k")continue;
+     const dx=Math.sign(t.square.charCodeAt(0)-to.charCodeAt(0));
+     const dy=Math.sign(+t.square[1]-Number(to[1]));
+     let x=t.square.charCodeAt(0)+dx,y=+t.square[1]+dy;
+     while(x>=97&&x<=104&&y>=1&&y<=8){
+       const sq=(String.fromCharCode(x)+y) as Square,p=game.get(sq);
+       if(p){
+         if(p.color===t.color&&values[p.type]>values[t.type])pin={front:t.square,behind:sq};
+         break;
+       }
+       x+=dx;y+=dy;
+     }
+     if(pin)break;
+   }
+ }
  const squareNames=targets.map(p=>NAMES[p.type]+" "+p.square).join(", ");
  const checked=game.inCheck()?pieces.find(p=>p.color===game.turn()&&p.type==="k")?.square:undefined;
  const move=actor?upper(NAMES[actor.type])+" "+from+" → "+to:"Исходная позиция";
  const label=frame.san.includes("#")?"Мат":checked?"Шах":frame.san.startsWith("O-O")?"Рокировка":frame.san.includes("=")?"Превращение":frame.san.includes("x")?"Взятие":actor?upper(NAMES[actor.type])+" на "+to:"Старт";
  const message=game.isCheckmate()?"У короля нет легальной защиты от шаха.":game.isStalemate()?"Пат. У стороны, которой принадлежит ход, нет легальных ходов, а шаха нет.":game.isInsufficientMaterial()?"Ничья. Мат оставшимися фигурами невозможен.":checked?"Шах королю на "+checked+".":frame.san.startsWith("O-O")?"Король и ладья меняют положение за один ход.":targets.length?"Под ударом — "+squareNames+".":frame.move?"Ходят "+(game.turn()==="w"?"белые":"чёрные")+".":"Посмотри, как изменится расположение фигур после первого хода.";
  const tip=id.startsWith("93-")?alien[index+":"+frame.san]:undefined;
- return {from,to,pieces,targets,checked,label,title:tip?.[0]??move,text:tip?.[1]??message};
+ const fork=targets.length===2&&targets.every(p=>p.type!=="p");
+ const detail=pin&&!checked?"Связка по линии "+to+"–"+pin.behind+". За фигурой на "+pin.front+" стоит "+NAMES[game.get(pin.behind)!.type]+" "+pin.behind+".":
+   fork&&!game.isGameOver()?"Двойное нападение. Под ударом "+squareNames+".":message;
+ return {from,to,pieces,targets,checked,pin,label,title:tip?.[0]??move,text:tip?.[1]??detail};
 }
 
 export function guideFrames(fen:string,line:string,id:string){
@@ -55,4 +77,3 @@ export function landmarks(frames:GuideFrame[],start:number){
  }
  return [first,peak,last];
 }
-

@@ -1,5 +1,7 @@
 "use client";
 import {useState} from "react";
+import {Mini} from "./Diagrams";
+import {starts} from "@/lib/illustrations";
 import Link from "next/link";
 import {ArrowRight,Search} from "lucide-react";
 
@@ -37,7 +39,7 @@ export default function OpeningLibrary({courses}:{courses:Card[]}){
       return cards.length>0&&<section key={side} aria-labelledby={"openings-"+side} className="opening-side">
         <h3 id={"openings-"+side}>{side==="white"?"За белых":"За чёрных"} <small>{cards.length}</small></h3>
         <div className="opening-grid">{cards.map(c=><article className="opening-card" key={c.id} data-featured={c.id===93||undefined}>
-          <h4>{c.title}</h4>
+          <div className="asc-opening"><Mini line={starts[c.id]} flip={side==="black"}/><div><h4>{c.title}</h4><span>{starts[c.id].split(" ").slice(-3).join(" · ")}</span></div></div>
           <p>{c.summary}</p>
           <small>{amount(c.count,"урок","урока","уроков")} · {amount(c.variantCount,"линия","линии","линий")} на доске</small>
           <Link prefetch={false} href={"/academy/openings/"+c.id}><span>{c.free?"Открыть бесплатно":"Программа · PRO / LIFETIME"}</span><ArrowRight size={16} aria-hidden/></Link>

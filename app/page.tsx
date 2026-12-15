@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, BookOpen, ChartNoAxesCombined, CircleUserRound, Crosshair, ListChecks, Swords } from "lucide-react";
-import Demo from "@/components/Demo";
+import Demo,{Showcase} from "@/components/Demo";
 import { catalog, getPuzzles } from "@/lib/catalog";
 import { LEVELS } from "@/lib/levels";
 import { openingCourses } from "@/lib/openings";
@@ -83,6 +83,7 @@ export default function Home() {
     </section>
 
     <section className="wrap home-section" aria-labelledby="free-title">
+      <Showcase/>
       <div className="home-free">
         <div>
           <h2 id="free-title">Что доступно бесплатно</h2>

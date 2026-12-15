@@ -1,6 +1,7 @@
 "use client";
-import {useEffect,useId,useMemo,useRef,useState} from "react";
-import {defaultPieces} from "react-chessboard";
+import {useEffect,useMemo,useRef,useState} from "react";
+import {LineCheck} from "./LineCheck";
+import {Diagram,Marks,Compare} from "./Diagrams";
 import {ArrowRight,ChevronLeft,ChevronRight,Eye,EyeOff,Pause,Play,Repeat2,RotateCcw,BookOpen,TriangleAlert,Target} from "lucide-react";
 import {Board} from "./Board";
 import {fromFen,playUci,side} from "@/lib/chess";
@@ -8,45 +9,6 @@ import {guideFrames,landmarks,type GuideFrame} from "@/lib/position-guide";
 import type {Lesson} from "@/lib/types";
 import "./visual-lesson.css";
 
-const moveColor="#08775f",attackColor="#c53630";
-function point(s:string,flip:boolean){
- const x=s.charCodeAt(0)-97,y=8-Number(s[1]);
- return [flip?7-x:x,flip?7-y:y];
-}
-function Ray({a,b,flip,danger=false}:{a:string;b:string;flip:boolean;danger?:boolean}){
- const [x,y]=point(a,flip),[u,v]=point(b,flip);
- const distance=Math.hypot(u-x,v-y);
- const end=distance-.26;
- const width=Math.min(.29,distance*.24);
- return <g transform={"translate("+(x+.5)+" "+(y+.5)+") rotate("+Math.atan2(v-y,u-x)*180/Math.PI+")"}>
-   <path d={"M"+(danger ? .24 : 0)+" 0 H"+(end-width+.05)} fill="none" stroke={danger?attackColor:moveColor}
-     strokeDasharray={danger?".105 .075":undefined} strokeWidth={danger ? .085 : .11} strokeLinecap="round"/>
-   <path d={"M"+end+" 0 l-"+width+" -.18 v.36 Z"} fill={danger?attackColor:moveColor}/>
- </g>
-}
-function Marks({f,flip}:{f:GuideFrame;flip:boolean}){
- if(!f.move)return null;
- const [x,y]=point(f.to,flip);
- return <>
-  <rect x={x+.04} y={y+.04} rx=".09" width=".92" height=".92" stroke={moveColor} fill="#28dfa633" strokeWidth=".065"/>
-  <Ray a={f.from} b={f.to} flip={flip}/>
-  {f.targets.map(t=><Ray key={t.square} a={f.to} b={t.square} flip={flip} danger/>)}
-  {[...new Set([...f.targets.map(t=>t.square),...(f.checked?[f.checked]:[])])].map(s=>{
-    const [u,v]=point(s,flip);
-    return <circle key={s} cx={u+.5} cy={v+.5} r=".44" stroke={attackColor} strokeWidth=".07" fill="#ff292016"/>;
-  })}
- </>;
-}
-function Diagram({f,flip,uid}:{f:GuideFrame;flip:boolean;uid:string}){
- return <svg viewBox="0 0 8 8" aria-hidden="true" className="vl-diagram">
-  <rect width="8" height="8" fill={"url(#"+uid+"tiles)"}/>
-  {f.pieces.map(p=>{
-    const [x,y]=point(p.square,flip);
-    return <use key={p.square} href={"#"+uid+p.color+p.type.toUpperCase()} x={x} y={y} width="1" height="1"/>;
-  })}
-  <Marks f={f} flip={flip}/>
- </svg>;
-}
 function notation(frames:GuideFrame[],i:number){
  if(i===0)return "Старт";
  const parts=frames[i-1].fen.split(" ");
@@ -54,7 +16,6 @@ function notation(frames:GuideFrame[],i:number){
 }
 type Props={lesson:Omit<Lesson,"quiz">;id:string;active:boolean;exam:()=>void};
 export default function VisualLesson({lesson,id,active,exam}:Props){
- const uid="vl"+useId().replace(/[^a-z0-9]/gi,"");
  const stage=useRef<HTMLDivElement>(null);
  function focusBoard(){
    if(window.matchMedia("(max-width:850px)").matches)
@@ -69,12 +30,13 @@ export default function VisualLesson({lesson,id,active,exam}:Props){
  const [flip,setFlip]=useState(false);
  const [playing,setPlaying]=useState(false);
  const [marks,setMarks]=useState(true);
+ const [attempt,record]=useState("");
  const [variation,setVariation]=useState<string>();
  const [training,setTraining]=useState(false);
  const [wrong,setWrong]=useState(false);
  const f=frames[at]??frames[0];
  function jump(i:number){
-   setPlaying(false);setVariation(undefined);setAt(Math.min(end,Math.max(0,i)));setWrong(false);setTraining(false);
+   setPlaying(false);setVariation(undefined);record("");setAt(Math.min(end,Math.max(0,i)));setWrong(false);setTraining(false);
  }
  function select(i:number){
    const next=i?lesson.branches![i-1]:lesson.line;
@@ -102,7 +64,7 @@ export default function VisualLesson({lesson,id,active,exam}:Props){
      const game=fromFen(variation||f.fen);playUci(game,move);
      setPlaying(false);
      if(!variation&&move===frames[at+1]?.move)setAt(at+1);
-     else setVariation(game.fen());
+     else {if(!variation)record(move);setVariation(game.fen())}
      return true;
    }catch{return false;}
  }
@@ -110,12 +72,7 @@ export default function VisualLesson({lesson,id,active,exam}:Props){
  const done=training&&at===end;
  const turns=side(variation||f.fen);
  return <div className="visual-lesson">
-  <svg width="0" height="0" className="vl-defs" aria-hidden="true"><defs>
-    <pattern id={uid+"tiles"} width="2" height="2" patternUnits="userSpaceOnUse">
-      <rect width="2" height="2" fill="#dadad9"/><path d="M1 0h1v1H1zM0 1h1v1H0z" fill="#828282"/>
-    </pattern>
-    {Object.entries(defaultPieces).map(([name,Piece])=><symbol id={uid+name} key={name} viewBox="0 0 45 45"><Piece/></symbol>)}
-  </defs></svg>
+
   <div ref={stage} className="vl-stage">
    <div className="vl-head">
     {lesson.branches?.length?<select value={branch} aria-label="Линия" onChange={e=>select(Number(e.target.value))}>
@@ -156,9 +113,10 @@ export default function VisualLesson({lesson,id,active,exam}:Props){
     </>}
    </div>
    {!training&&<>
+    {variation&&attempt&&<LineCheck key={attempt+f.fen} fen={f.fen} move={attempt} flip={flip} label="Первый ход"/>}
     <div className="vl-head"><h3>Ключевые позиции</h3><button className="vl-origin" onClick={()=>{jump(base);focusBoard()}}>К исходной</button></div>
     <div className="vl-stops">{stops.map(i=><button type="button" key={i} aria-pressed={i===at&&!variation} onClick={()=>{jump(i);focusBoard()}} aria-label={"Позиция "+notation(frames,i)}>
-      <Diagram f={frames[i]} flip={flip} uid={uid}/><b>{notation(frames,i)}</b>
+      <Diagram f={frames[i]} flip={flip}/><b>{notation(frames,i)}</b>
     </button>)}</div>
     <div className="move-list vl-moves" aria-label="Ходы примера">{frames.slice(1).map((_,i)=>
      <button key={i} aria-pressed={at===i+1} className={at===i+1?"selected":""} onClick={()=>{jump(i+1);focusBoard()}}>{notation(frames,i+1)}</button>)}</div>
@@ -173,10 +131,29 @@ export default function VisualLesson({lesson,id,active,exam}:Props){
      {lesson.theory.map((p,i)=><p key={i}>{p}</p>)}
      {lesson.ply===undefined&&<p>{lesson.note}</p>}
     </details>
+    {!training&&<details><summary>Развилки и проверка хода</summary>
+      {lesson.branches?.map((other,i)=><Fork key={i} main={lesson.line} other={other} index={i} fen={lesson.fen} flip={flip} choose={()=>{select(i+1);focusBoard()}}/>)}
+      {!!at&&<LineCheck key={line+at} fen={frames[at-1].fen} move={f.move} flip={flip} label={f.san}/>}
+      <p>Чтобы сравнить свой ход с выбором движка, сделай его на доске.</p>
+    </details>}
     <details><summary><TriangleAlert size={17}/>Типичная ошибка</summary><p>{lesson.mistake}</p></details>
     <details><summary><Target size={17}/>Самостоятельная практика</summary><p>{lesson.drill}</p></details>
     {lesson.source&&(lesson.url?<a className="gold" href={lesson.url} target="_blank" rel="noreferrer">{lesson.source}</a>:<p>{lesson.source}</p>)}
    </div>
   </div>
  </div>;
+}
+
+function Fork({main,other,index,fen,flip,choose}:{main:string;other:string;index:number;fen:string;flip:boolean;choose:()=>void}){
+ const fork=useMemo(()=>{
+   const a=main.trim().split(/\s+/),b=other.trim().split(/\s+/);
+   let i=0;while(i<a.length&&a[i]===b[i])i++;
+   if(!a[i]||!b[i])return null;
+   const g=fromFen(fen);
+   for(const m of a.slice(0,i))g.move(m);
+   return {fen:g.fen(),a:a.slice(i,i+6),b:b.slice(i,i+6)};
+ },[main,other,fen]);
+ if(!fork)return null;
+ return <div><button className="plain gold" onClick={choose}>Перейти к развилке {index+1} →</button>
+ <Compare fen={fork.fen} left={fork.a} right={fork.b} labels={["Основная","Вариант "+(index+1)]} flip={flip}/></div>
 }

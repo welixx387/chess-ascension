@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { Check, Lightbulb, RotateCcw } from "lucide-react";
+import {Movie} from "./Diagrams";
+import Link from "next/link";
 import { Board } from "./Board";
 import { fromFen, playUci } from "@/lib/chess";
 
@@ -34,4 +36,20 @@ export default function Demo() {
       </div>
     </div>
   </section>;
+}
+
+const samples=[
+ {title:"Вилка на f7",name:"Вилка",text:"Проследи за конём. Какие две фигуры он атакует после жертвы?",line:"e4 c6 d4 d5 Nc3 dxe4 Nxe4 Nf6 Ng5 h6 Nxf7 Kxf7 Nf3",id:"93-01",start:9,link:"Открыть Элиен-гамбит"},
+ {title:"Мат на f7",name:"Мат",text:"Слон поддерживает ферзя. Найди момент, когда чёрные ещё могут защититься.",line:"e4 e5 Bc4 Nc6 Qh5 Nf6 Qxf7#",id:"01-05",start:3,link:"Перейти к уроку о мате"},
+ {title:"Испанская партия",name:"Дебют",text:"Почему слон идёт именно на b5? Посмотри, кто защищает пешку e5.",line:"e4 e5 Nf3 Nc6 Bb5 a6 Ba4",id:"82-01",start:3,link:"Изучить Испанскую партию"}
+];
+export function Showcase(){
+ const [i,set]=useState(0),s=samples[i];
+ return <div className="asc-sample">
+  <div><span className="kicker">ФРАГМЕНТ УРОКА</span>
+   <div className="asc-switch">{samples.map((sample,j)=><button key={sample.id} aria-pressed={i===j} onClick={()=>set(j)}>{sample.name}</button>)}</div>
+   <h2>{s.title}</h2><p>{s.text}</p>
+   <Link className="plain gold" href={"/academy/"+s.id}>{s.link} →</Link></div>
+  <Movie key={i} line={s.line} id={s.id} auto start={s.start}/>
+ </div>
 }

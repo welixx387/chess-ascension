@@ -1,4 +1,6 @@
 "use client";
+import {Ray,Marks} from "./Diagrams";
+import type {GuideFrame} from "@/lib/position-guide";
 import { Chessboard } from "react-chessboard";
 import { useId, useMemo, useState, useSyncExternalStore } from "react";
 import { fromFen, side, NAMES } from "@/lib/chess";
@@ -13,8 +15,8 @@ function subscribeToMotion(update: () => void) {
 const allowsMotion = () => !window.matchMedia(reducedMotion).matches;
 const serverMotion = () => false;
 
-export function Board({fen,onMove,flipped=false,marked,flat=false,onSquare,theme}:{
-  fen:string;onMove?:(move:string)=>boolean;flipped?:boolean;marked?:string;flat?:boolean;onSquare?:(sq:string)=>void;theme?:"silver"
+export function Board({fen,onMove,flipped=false,marked,flat=false,onSquare,theme,guide,best,played}:{
+  fen:string;onMove?:(move:string)=>boolean;flipped?:boolean;marked?:string;flat?:boolean;onSquare?:(sq:string)=>void;theme?:"silver";guide?:GuideFrame;best?:string;played?:string
 }) {
   const uid="board-"+useId().replace(/[^\w-]/g,"");
   const animate=useSyncExternalStore(subscribeToMotion,allowsMotion,serverMotion);
@@ -39,7 +41,7 @@ export function Board({fen,onMove,flipped=false,marked,flat=false,onSquare,theme
     setPicked(game.get(sq as Square)?.color===game.turn()?{fen,sq}:undefined);
   };
   return <div className={"board-frame"+(flat?" flat":"")} data-tone={theme} data-testid="board" aria-label={"Шахматная доска. Ходят "+side(fen).toLowerCase()}>
-    <Chessboard options={{
+    <div className="asc-surface"><Chessboard options={{
       id:uid,position:game.fen(),boardOrientation:flipped?"black":"white",
       showAnimations:animate,animationDurationInMs:240,
       lightSquareStyle:{backgroundColor:"var(--board-light)"},darkSquareStyle:{backgroundColor:"var(--board-dark)"},
@@ -59,6 +61,11 @@ export function Board({fen,onMove,flipped=false,marked,flat=false,onSquare,theme
         onKeyDown={e=>{if((onMove||onSquare)&&(e.key==="Enter"||e.key===" ")){e.preventDefault();e.stopPropagation();choose(square);}}}
       >{children}</div>
     }}/>
+    {(guide||best||played)&&<svg className="asc-layer" aria-hidden="true" viewBox="0 0 8 8">
+      {guide&&<Marks f={guide} flip={flipped}/>}
+      {played&&played!==best&&<Ray a={played.slice(0,2)} b={played.slice(2,4)} flip={flipped} danger/>}
+      {best&&<Ray a={best.slice(0,2)} b={best.slice(2,4)} flip={flipped}/>}
+    </svg>}</div>
     {promotion?.fen===fen&&<div className="promotion" role="dialog" aria-label="Превращение пешки">
       <strong>Выбери фигуру</strong>
       <div className="row">{["q","r","b","n"].map(p=><button type="button" className="button small secondary" key={p} onClick={()=>{
