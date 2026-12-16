@@ -301,3 +301,17 @@
   .home-intro { padding-top: 25px; }
   .home-actions .button { width: 100%; }
 }
+
+.home-topline {display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;margin-bottom:18px}
+body .home-copy .home-topline .home-eyebrow {margin:0}
+.home-online {display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:4px 11px;border:1px solid #ffffff26;border-radius:20px;background:#ffffff09;color:#ddd;font-size:.81rem;line-height:1;font-weight:500;white-space:nowrap}
+.home-online b {font-weight:680;color:#fff;font-variant-numeric:tabular-nums}
+.home-online i {width:7px;height:7px;border-radius:50%;background:#888;margin-right:2px}
+.home-online[data-live=true] i {background:#74e9b0;box-shadow:0 0 9px #57dea577}
+@media(max-width:600px){
+ .home-topline {gap:8px;justify-content:space-between;margin-bottom:12px}
+ .home-online {font-size:.77rem;padding-inline:9px}
+ body .home-copy .home-topline .home-eyebrow {gap:7px;letter-spacing:.13em}
+ .home-topline .home-eyebrow:before {width:18px}
+}
+@media(max-width:355px){.home-topline .home-eyebrow:before{display:none}}

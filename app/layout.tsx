@@ -15,6 +15,8 @@ import "./visuals.css";
 import "./session.css";
 import "./move-quality.css";
 import {Symbols} from "@/components/Diagrams";
+import {SitePresence} from "@/components/Online";
+import {presenceConfig} from "@/lib/supabase-env";
 import Motion from "@/components/Motion";
 
 export const metadata: Metadata = {
@@ -46,7 +48,7 @@ export default function Root({ children }: { children: React.ReactNode }) {
     <header className="site-header">
       <div className="wrap header-inner"><Brand/><SiteNav/></div>
     </header>
-    <Symbols/><Motion/><main id="main">{children}</main>
+    <Symbols/><Motion/><main id="main"><SitePresence config={presenceConfig()}>{children}</SitePresence></main>
     <footer className="site-footer">
       <div className="wrap footer-inner">
         <div className="footer-brand"><Brand/><p>Интерактивная шахматная академия</p></div>

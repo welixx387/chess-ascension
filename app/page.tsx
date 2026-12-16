@@ -1,3 +1,4 @@
+import {OnlineCount} from "@/components/Online";
 import {Metal,ModeArt} from "@/components/ModeArt";
 import {modes} from "@/lib/round";
 import Link from "next/link";
@@ -38,7 +39,7 @@ export default function Home() {
   return <div className="academy-home">
     <div className="hero-stage"><section className="wrap home-intro" aria-labelledby="home-title">
       <div className="home-copy">
-        <p className="home-eyebrow">Шахматная академия</p>
+        <div className="home-topline"><p className="home-eyebrow">Шахматная академия</p><OnlineCount/></div>
         <h1 id="home-title">Научись играть <em>в шахматы</em></h1>
         <p className="home-lead">Начни с мата в один ход. Научись видеть угрозы, разыгрывать дебюты и находить упущенные шансы в своих партиях.</p>
         <div className="home-actions">
