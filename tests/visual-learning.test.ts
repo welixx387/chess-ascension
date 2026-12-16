@@ -4,8 +4,6 @@ import {catalog,getLesson} from "../lib/catalog";
 import {openingCourses,openingData} from "../lib/openings";
 import {illustration,starts,snapshot} from "../lib/illustrations";
 import {guideFrames} from "../lib/position-guide";
-import {diagnostic} from "../lib/diagnostic";
-import {fromFen} from "../lib/chess";
 
 test("academy visual previews replay as legal moves for either orientation",()=>{
  assert.equal(Object.keys(starts).length,22);
@@ -20,7 +18,7 @@ test("academy visual previews replay as legal moves for either orientation",()=>
    const p=l.free?snapshot(getLesson(l.id)!.lesson):illustration(m.id,i);
    assert(guideFrames(p.fen,p.line,"").length>=1);
  }
- for(const q of diagnostic)if(q.fen)assert.doesNotThrow(()=>fromFen(q.fen!));
+
 });
 test("attacks, pins and check are derived from the actual position",()=>{
  const pin=guideFrames("start",starts[92],"").at(-1)!;

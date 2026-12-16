@@ -168,12 +168,40 @@ test("profile search accepts either provider and opens a game without manual PGN
  await expect(page.getByRole("link",{name:"Профиль на Lichess"})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(()=>window.innerWidth));
 });
-test("diagnostic answers yield a recommendation without an account",async({page})=>{
+test("adaptive placement handles board moves, promotion and a guest report",async({page})=>{
  await page.goto("/diagnostic");
+ const submit=page.getByRole("button",{name:"Подтвердить ход"});
+ const skip=page.getByRole("button",{name:"Не знаю, пропустить"});
+ const square=async(s:string)=>page.getByTitle(s,{exact:true}).click();
+ await expect(page.locator(".asc-layer,.dx-replay")).toHaveCount(0);
+ await expect(submit).toBeDisabled();
+ const basics=["d5e3","b2b1q","e8e1","f2f1r","e7g6"];
  for(let i=0;i<10;i++){
-  await page.locator(".option").first().click();
+  if(i%2===0)await skip.click();
+  else{
+   const move=basics[(i-1)/2];
+   await square(move.slice(0,2));await square(move.slice(2,4));
+   if(i===1){
+    await page.getByText("Изменить",{exact:true}).click();
+    await expect(submit).toBeDisabled();
+    await page.getByTitle("Перевернуть доску").click();
+    await square("d5");await square("e3");
+   }
+   if(move.length===5)await page.getByRole("dialog").getByText(move[4]==="q"?"ферзь":"ладья",{exact:true}).click();
+   await submit.click();
+   await expect(page.locator(".dx-feedback h2")).toHaveText("Точно!");
+  }
   await page.getByRole("button",{name:i===9?"Узнать результат":"Дальше",exact:true}).click();
  }
- await expect(page.getByText("РЕКОМЕНДУЕМЫЙ УЧЕБНЫЙ УРОВЕНЬ")).toBeVisible();
- await expect(page.getByText(/из 10/)).toBeVisible();
+ await expect(page.getByText("Рекомендуемый учебный уровень")).toBeVisible();
+ await expect(page.locator(".dx-score")).toContainText("5 из 10");
+ await expect(page.locator(".dx-row")).toHaveCount(10);
+ await expect(page.getByText("Программа твоего уровня")).toHaveAttribute("href","/academy?level=0");
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ await page.locator(".dx-row > button").first().click();
+ await expect(page.locator(".dx-repeat .board-frame")).toBeVisible();
+ await page.getByText("Посмотреть разбор",{exact:true}).click();
+ await expect(page.locator(".dx-detail .asc-movie")).toBeVisible();
+ await page.getByText("Пройти заново").click();
+ await expect(page.getByText("Позиция 1 из 10")).toBeVisible();
 });

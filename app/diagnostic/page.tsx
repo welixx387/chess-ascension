@@ -1,4 +1,11 @@
+import {randomInt} from "node:crypto";
 import Diagnostic from "@/components/Diagnostic";
-import {diagnostic} from "@/lib/diagnostic";
-export const metadata={title:"Диагностика"};
-export default function Page(){return <section className="wrap subpage"><div className="page-title"><div className="kicker">ВСТУПИТЕЛЬНАЯ ПРОВЕРКА</div><h1>Узнай, с чего начать</h1><p>Десять вопросов по основным навыкам. Результат подскажет учебный маршрут.</p></div><Diagnostic items={diagnostic.map(({answer,why,...item})=>item)}/></section>}
+import {question,selectProblem,stages} from "@/lib/diagnostic";
+import "./diagnostic.css";
+
+export const dynamic="force-dynamic";
+export const metadata={title:"Проверка уровня"};
+export default function Page(){
+ const seed=randomInt(1_000_000_000);
+ return <Diagnostic seed={seed} first={question(selectProblem(seed,0,1,[]))} total={stages.length}/>;
+}

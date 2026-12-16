@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { ArrowRight, BookOpen, Clock3, Crosshair, GraduationCap, ListChecks, Trophy } from "lucide-react";
 import { SignOut } from "@/components/AuthForm";
 import { catalog, lessonId } from "@/lib/catalog";
-import { THEMES } from "@/lib/levels";
+import { THEMES,placementNames } from "@/lib/levels";
 import { openingCourses } from "@/lib/openings";
 import { session } from "@/lib/supabase";
 import { accountLogin } from "@/supabase/functions/chess-accounts/rules";
@@ -88,7 +88,8 @@ export default async function Page({searchParams}:{searchParams:Promise<{payment
   const peak = Math.max(1, ...week.map(d => d.count));
   const active = week.filter(d => d.count > 0).length;
   const { weak, review } = recommendations(skills.data ?? [], now);
-  const level = diagnostics.data?.[0]?.result?.level;
+  const latestTest = diagnostics.data?.[0]?.result;
+  const level = placementNames[latestTest?.index] ?? latestTest?.level;
   const metrics = [
     { label: "Точность решений", value: accuracy, Icon: Crosshair },
     { label: "Решено без подсказок", value: attempts.error ? "—" : solved + " из " + tactical.length, Icon: ListChecks },

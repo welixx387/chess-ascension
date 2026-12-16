@@ -4,7 +4,6 @@ import {fromFen,playUci,MATE,gameFromPgn,lineFrom} from "../lib/chess";
 import {catalog,getLesson,getPuzzles,lessonExam,checkAnswer} from "../lib/catalog";
 import {grade} from "../lib/review";
 import {parseInfo,whiteValue} from "../lib/engine";
-import {diagnose,diagnostic} from "../lib/diagnostic";
 import {sameOrigin} from "../lib/http";
 test("Chess.js handles castle, promotion, en passant, stalemate and mate",()=>{
  const c=fromFen("r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1");
@@ -50,10 +49,6 @@ test("engine info parser and loss classes",()=>{
  assert.equal(whiteValue(line!,MATE),-.58);
  assert.equal(grade(3).title,"Зевок");
  assert.equal(parseInfo("info nodes 120"),null);
-});
-test("diagnostic grades a completed answer sheet",()=>{
- const level=diagnose(diagnostic.map(q=>q.answer));
- assert.equal(level.total,10);assert.equal(level.correct,10);
 });
 test("same-origin accepts the public host and rejects unrelated origins",()=>{
  const origin="http://127.0.0.1:3100";
