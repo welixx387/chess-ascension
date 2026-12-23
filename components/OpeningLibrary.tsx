@@ -33,7 +33,7 @@ export default function OpeningLibrary({courses}:{courses:Card[]}){
       <label className="search"><Search size={17} aria-hidden/><input type="search" aria-label="Поиск дебюта" placeholder="Дебют или гамбит" value={query} onChange={e=>setQuery(e.target.value)}/></label>
       <div role="group" aria-label="Показать курсы">{tabs.map(t=><button type="button" aria-pressed={tab===t} key={t} onClick={()=>setTab(t)}>{t}</button>)}</div>
     </div>
-    {!items.length&&<p role="status">Такого дебюта в этой подборке нет. <button className="plain gold" onClick={()=>{setTab("Все");setQuery("")}}>Сбросить фильтры</button></p>}
+    {!items.length&&<p role="status">Такого дебюта в этой подборке нет. <button className="plain highlight" onClick={()=>{setTab("Все");setQuery("")}}>Сбросить фильтры</button></p>}
     {(["white","black"] as const).map(side=>{
       const cards=items.filter(c=>c.side===side);
       return cards.length>0&&<section key={side} aria-labelledby={"openings-"+side} className="opening-side">

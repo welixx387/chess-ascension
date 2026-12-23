@@ -19,7 +19,7 @@
 .warm-nav>div button{display:grid;place-items:center;padding:6px;min-height:36px}
 .warm-nav>div button:before{content:"";width:7px;height:7px;border-radius:10px;background:#777;transition:width .28s}
 .warm-nav>div button[aria-pressed=true]:before{width:24px;background:white}
-.hero-challenge .mate-note{font-size:.87rem;color:#c6ebda;margin:6px 0}
+.hero-challenge .mate-note{font-size:.87rem;color:#f6f6f6;margin:6px 0}
 .home-levels a .level-purpose{font-size:.76rem;line-height:1.32;color:#bbb;margin-top:5px}
 @media(max-width:980px){.mode-row{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:760px){body .main-nav{gap:1px}body .main-nav a{padding-inline:7px;font-size:.77rem;gap:4px}body .main-nav a svg{width:14px}}

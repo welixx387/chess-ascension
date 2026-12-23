@@ -83,7 +83,7 @@ export default function AccountNameForm({ flow, signedInNext = "/profile" }: { f
     {mode === "signup" && <label className="field">Повтори пароль<input name="repeat" type="password" autoComplete="new-password" maxLength={72} required/></label>}
     <button type="submit" className="button" disabled={!ready || busy}>{busy ? "Подожди…" : labels[mode].button} <ArrowRight size={17} aria-hidden/></button>
     {error && <p className="bad" role="alert">{error}</p>}
-    {mode === "signin" && <button className="plain gold auth-privacy" type="button" disabled={busy} onClick={() => switchMode("recover")}>Забыл пароль?</button>}
+    {mode === "signin" && <button className="plain highlight auth-privacy" type="button" disabled={busy} onClick={() => switchMode("recover")}>Забыл пароль?</button>}
     {mode === "signup" && <Link href="/privacy" className="auth-privacy">Как хранятся данные аккаунта</Link>}
   </form>;
 }

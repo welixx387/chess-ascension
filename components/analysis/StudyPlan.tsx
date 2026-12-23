@@ -44,6 +44,6 @@ export default function StudyPlan({games,onReview}:{games:PublicGame[];onReview:
       </article>)}
     </div>}
     {plan.items.length>0&&<p className="study-caption">Подбор по ходам и результатам. Причину поражения проверь в разборе конкретной партии.</p>}
-    {!hasCourse&&<Link className="plain gold" href="/academy#openings">Посмотреть все дебюты →</Link>}
+    {!hasCourse&&<Link className="plain highlight" href="/academy#openings">Посмотреть все дебюты →</Link>}
   </section>;
 }

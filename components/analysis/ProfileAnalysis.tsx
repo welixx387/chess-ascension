@@ -255,7 +255,7 @@ export default function ProfileAnalysis({ pinned, onReview, initialPlatform = "c
             <select aria-label="Результат партии" value={outcome} onChange={event=>{setOutcome(event.target.value); setVisible(8);}}>
               <option value="">Все результаты</option><option value="win">Победы</option><option value="draw">Ничьи</option><option value="loss">Поражения</option>
             </select>
-            <button type="button" className="plain gold" disabled={!term && !side && !outcome} onClick={resetList}>Сбросить</button>
+            <button type="button" className="plain highlight" disabled={!term && !side && !outcome} onClick={resetList}>Сбросить</button>
           </div>
           {!matches.length ? <p className="studio-message">Таких партий нет. Измени запрос или сбрось фильтры.</p> :
           <div className="games-table-head"><span>Соперник и дебют</span><span>Результат</span><span>Дата</span><span/></div>}

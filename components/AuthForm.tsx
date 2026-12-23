@@ -87,8 +87,8 @@ export function AuthForm({ flow, signedInNext = "/profile" }: { flow?: string; s
     {error && <p className="bad" role="alert">{error}</p>}
     {status && <p className="good" role="status">{status}</p>}
     {(mode === "signin" || mode === "signup") && <div className="account-form-links">
-      {mode === "signin" && <button className="plain gold" type="button" disabled={busy} onClick={() => switchMode("reset")}>Забыл пароль?</button>}
-      <button className="plain gold" type="button" disabled={busy} onClick={() => switchMode("resend")}>Отправить подтверждение</button>
+      {mode === "signin" && <button className="plain highlight" type="button" disabled={busy} onClick={() => switchMode("reset")}>Забыл пароль?</button>}
+      <button className="plain highlight" type="button" disabled={busy} onClick={() => switchMode("resend")}>Отправить подтверждение</button>
     </div>}
     {mode === "signup" && <Link href="/privacy" className="auth-privacy">Как хранятся данные аккаунта</Link>}
   </form>;

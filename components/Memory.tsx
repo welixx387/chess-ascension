@@ -58,7 +58,7 @@ export default function Memory(){
        {cells.map((p,i)=>{
         const j=flip?63-i:i,s="abcdefgh"[j%8]+(8-Math.floor(j/8));
         const active=marks.includes(s),correct=targets.includes(s);
-        return <button key={s} disabled={phase!=="recall"} aria-label={s} aria-pressed={active}
+        return <button key={s} disabled={phase!=="recall"} aria-label={phase==="result"&&(active||correct)?s+" · "+(correct?active?"верно":"пропущено":"ошибка"):s} aria-pressed={active}
          data-mark={phase==="result"?correct?active?"hit":"missed":active?"wrong":"":active?"picked":""}
          onClick={()=>mark(active?marks.filter(x=>x!==s):marks.length<targets.length?[...marks,s]:marks)}>
          {phase!=="recall"&&p&&<svg viewBox="0 0 45 45" aria-hidden="true"><use href={"#asc"+p.color+p.type.toUpperCase()}/></svg>}
@@ -72,7 +72,7 @@ export default function Memory(){
         <><strong role="status">Найдено {score} из {targets.length}</strong><button className="button small" onClick={start}>Ещё раз</button></>}
        <button className="plain" onClick={()=>set("off")}>Закрыть</button>
       </div>
-      {phase==="result"&&score<targets.length&&<p>Зелёные поля угаданы, красные выбраны ошибочно. Пунктиром отмечены пропущенные фигуры.</p>}
+      {phase==="result"&&score<targets.length&&<p>Галочка отмечает верный ответ, крестик — ошибку. Пропущенные фигуры обведены пунктиром.</p>}
      </div>}
   </div>
   <div className="arena-links">

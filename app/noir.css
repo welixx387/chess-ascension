@@ -1,16 +1,36 @@
 :root {
   --bg:#080808; --panel:#161616; --panel2:#202020; --line:#ffffff23;
-  --text:#fafafa; --muted:#b9b9b9; --gold:#f4f4f4; --accent:white;
-  --glass:linear-gradient(125deg,#ffffff0d,transparent 66%),#161616a8;
-  --glass-border:1px solid #ffffff26;
-  --glass-shadow:inset 0 1px 0 #ffffff0d,0 14px 40px #0003;
+  --text:#fafafa; --muted:#b9b9b9; --highlight:#f4f4f4; --accent:white;
+  --glass:linear-gradient(125deg,#ffffff12,transparent 50%,#ffffff04),#111111a8;
+  --glass-border:1px solid #ffffff2b;
+  --glass-shadow:inset 0 1px 0 #ffffff14,inset 1px 0 0 #ffffff06,0 14px 42px #0004;
+  accent-color:#f5f5f5;
   --ease:cubic-bezier(.2,.8,.25,1);
 }
-body {background:radial-gradient(ellipse at 64% 0,#29292900 15%,#080808 70%),radial-gradient(ellipse at 24% 5%,#252525,transparent 45rem),#080808}
-body .site-header {background:#080808b8;backdrop-filter:blur(26px);border-color:#ffffff20}
+body {background:radial-gradient(ellipse 66rem 40rem at 21% 0,#303030,transparent),#080808}
+::selection {background:#f2f2f2;color:#111}
+body .site-header {background:#080808bd;-webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);border-color:#ffffff20}
+body .account-entry {position:relative;isolation:isolate}
+body .account-entry::before {
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;
+  background:radial-gradient(ellipse 16rem 14rem at calc(50% + 11rem) 70%,#ffffff1c,transparent),
+    radial-gradient(ellipse 16rem 14rem at calc(50% - 11rem) 25%,#ffffff14,transparent);
+}
+body .account-entry .auth-box {border-color:#ffffff38;border-radius:22px}
+body .account-entry input {background-color:#0606068f;border-color:#fff3;color:#fff}
+body .account-entry input:focus {border-color:#fff}
+body .account-entry input:autofill {-webkit-text-fill-color:white;box-shadow:inset 0 0 0 80px #161616}
+body .account-entry .button {border-radius:12px}
+body .module[open] {border-color:#ffffff42}
+body .module[open]>summary {background:linear-gradient(105deg,#ffffff08,transparent)}
+body .module-lessons a:hover {background:#ffffff08}
+body :is(.vl-stage,.arena-desk,.memory-launch,.arena-warm .hero-challenge) {
+  background:var(--glass);border:var(--glass-border);box-shadow:var(--glass-shadow);
+  -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)
+}
 .brand-mark img {filter:grayscale(1);transition:scale .5s var(--ease);transform-origin:48% 38%}
 .brand:hover .brand-mark img {scale:1.08}
-body .main-nav {background:#ffffff08;border-radius:100px;padding:4px}
+body .main-nav {box-shadow:inset 0 1px 0 #ffffff12;background:#ffffff08;border-radius:100px;padding:4px}
 body .main-nav a {border-radius:99px;color:#cdcdcd}
 body .main-nav a[aria-current=page],body .main-nav a:hover {background:#ffffff16;color:white;border-color:#ffffff21}
 body .main-nav a svg,.brand-wordmark {color:#fff}
@@ -26,7 +46,7 @@ body :is(a,button):hover svg.lucide-arrow-right {translate:4px}
 body .iconbtn:hover svg.lucide-rotate-ccw {rotate:-50deg}
 body :is(.main-nav a,.tabs button,.button):hover svg {translate:0 -2px}
 body :is(.panel,.account-card:not(.account-next),.account-header,.module,.studio-pane,.studio-brief article,.opening-card,.home-tools a,.home-opening-link,.home-free,.course-step) {
-  background:var(--glass);border:var(--glass-border);box-shadow:var(--glass-shadow);backdrop-filter:blur(18px);
+  background:var(--glass);border:var(--glass-border);box-shadow:var(--glass-shadow);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
   border-radius:16px;transition:transform .32s var(--ease),box-shadow .35s,border-color .32s;
 }
 body .account-next {background:linear-gradient(125deg,#fff,#cacaca);color:#111}
@@ -104,6 +124,10 @@ details[open]>:not(summary),.lesson-layout:not([hidden]),.result-card,.review-st
 @keyframes draw-evaluation {from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 :is(.move-list,.review-moves) button:is(.selected,[aria-pressed=true]) {animation:select-move .28s var(--ease)}
 @keyframes select-move {from{box-shadow:0 0 0 3px #fff5;scale:.96}}
+@media (prefers-reduced-transparency:reduce) {
+  :root {--glass:#171717}
+  body .site-header,body .home-preview .hero-challenge {background:#101010;backdrop-filter:none}
+}
 @media(prefers-reduced-motion:reduce){
  html {scroll-behavior:auto!important}
  *,*::before,*::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}

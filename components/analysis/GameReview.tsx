@@ -234,7 +234,7 @@ export default function GameReview({ initial, backToProfile, played }: { played?
           <span>{evaluationText(score[cursor-1]!)} → {evaluationText(score[cursor]!)}</span>
         </div>}
         {currentMove&&bestLine.length>0&&frame.uci!==bestLine[0]&&<>
-          <button type="button" className="plain gold" aria-pressed={dual} onClick={()=>{setPreview(undefined);setCompare(!dual)}}>{dual?"Вернуть позицию после хода":"Сравнить стрелками на доске"}</button>
+          <button type="button" className="plain highlight" aria-pressed={dual} onClick={()=>{setPreview(undefined);setCompare(!dual)}}>{dual?"Вернуть позицию после хода":"Сравнить стрелками на доске"}</button>
           {dual&&<div className="asc-key"><span>Пунктир · {frame.san}</span><span>Stockfish · {currentMove.best}</span></div>}
         </>}
         <div className="review-board-tools">
@@ -275,12 +275,12 @@ export default function GameReview({ initial, backToProfile, played }: { played?
             <p>Оценка за белых {evaluationText(score[cursor-1]!)} → {evaluationText(score[cursor]!)}</p>
             {currentMove.best && currentMove.loss >= .65 && <>
               <p>Вариант Stockfish с предыдущей позиции · <b>{sanVariation(game.frames[cursor - 1].fen, bestLine)}</b></p>
-              <button type="button" className="plain gold" aria-pressed={Boolean(preview)} onClick={togglePreview}>{preview ? "Вернуться к партии" : "Показать лучший ход"}</button>
+              <button type="button" className="plain highlight" aria-pressed={Boolean(preview)} onClick={togglePreview}>{preview ? "Вернуться к партии" : "Показать лучший ход"}</button>
             </>}
           </div>}
           {currentMove&&bestLine.length>0&&frame.uci!==bestLine[0]&&<div className="asc-note">
             <strong>Два продолжения</strong>
-            <p>Слева ход партии и расчёт ответа, справа линия движка. Зелёная стрелка на большой доске показывает ход Stockfish.</p>
+            <p>Слева ход партии и расчёт ответа, справа линия движка. Сплошная стрелка на большой доске показывает ход Stockfish.</p>
             <Compare key={frame.fen+cursor} fen={game.frames[cursor-1].fen} left={[frame.uci,...(active?.pv??[]).slice(0,5)]} right={bestLine.slice(0,6)} bad={currentMove.loss>=.65} labels={["Партия","Stockfish"]} flip={flipped}/>
           </div>}
           {!!active?.pv.length&&!preview&&!dual&&<details className="asc-note"><summary>Проследить ответ Stockfish</summary>
@@ -291,7 +291,7 @@ export default function GameReview({ initial, backToProfile, played }: { played?
               <strong>{evaluationText(r)}</strong><span>{sanVariation(position, r.pv) || "Конечная позиция"}</span>
             </li>)}
           </ol> : null}
-          {source && <div className="source-row"><a href={source.url} target="_blank" rel="noreferrer">Партия на {PROVIDER[source.platform]}</a>{backToProfile && <button className="plain gold" onClick={backToProfile}>К профилю</button>}</div>}
+          {source && <div className="source-row"><a href={source.url} target="_blank" rel="noreferrer">Партия на {PROVIDER[source.platform]}</a>{backToProfile && <button className="plain highlight" onClick={backToProfile}>К профилю</button>}</div>}
         </div>
 
         <div className="studio-pane import-pane">
@@ -322,7 +322,7 @@ export default function GameReview({ initial, backToProfile, played }: { played?
             <button className="iconbtn" type="button" aria-label="Копировать FEN" onClick={copyFen}><Clipboard size={16}/></button></div>
           </form>}
           <div className="source-row">
-            <button className="plain gold" disabled={Boolean(busy)} onClick={() => loadGame(EXAMPLE)}>Учебный пример</button>
+            <button className="plain highlight" disabled={Boolean(busy)} onClick={() => loadGame(EXAMPLE)}>Учебный пример</button>
             {readyGame && <button className="plain" onClick={clearBoard}><RotateCcw size={14}/> Очистить</button>}
           </div>
         </div>

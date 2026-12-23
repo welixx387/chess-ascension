@@ -149,7 +149,7 @@ export default function Analysis({gameMode=false}:{gameMode?:boolean}) {
        <button className="button small secondary" disabled={busy||!pgn.trim()} onClick={()=>loadPgn(pgn)}><FolderOpen size={16}/> Открыть PGN</button>
        <label className="button small secondary filebutton">Файл<input type="file" accept=".pgn,.txt" disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f&&f.size<=90000)void f.text().then(loadPgn);else if(f)setError("Размер файла превышает 90 КБ.");}}/></label>
        <button className="iconbtn" title="Копировать PGN" disabled={frames.length<2} onClick={exportPgn}><Clipboard size={17}/></button>
-       <button className="plain gold" disabled={busy} onClick={()=>loadPgn(sample)}>Учебный пример</button>
+       <button className="plain highlight" disabled={busy} onClick={()=>loadPgn(sample)}>Учебный пример</button>
      </div>
    </details>}
    {!gameMode&&<details><summary>Публичные партии Lichess</summary><label className="field">Имя игрока<input value={importUser} onChange={e=>setImportUser(e.target.value)} maxLength={30}/></label>

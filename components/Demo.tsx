@@ -64,7 +64,7 @@ export function Showcase(){
   <div><span className="kicker">ФРАГМЕНТ УРОКА</span>
    <div className="asc-switch">{samples.map((sample,j)=><button key={sample.id} aria-pressed={i===j} onClick={()=>set(j)}>{sample.name}</button>)}</div>
    <h2>{s.title}</h2><p>{s.text}</p>
-   <Link className="plain gold" href={"/academy/"+s.id}>{s.link} →</Link></div>
+   <Link className="plain highlight" href={"/academy/"+s.id}>{s.link} →</Link></div>
   <Movie key={i} line={s.line} id={s.id} auto start={s.start}/>
  </div>
 }

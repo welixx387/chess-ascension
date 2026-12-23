@@ -69,7 +69,7 @@ export default function Academy({modules,initialLevel=-1}:{modules:Module[];init
     </div>
     <div className="modules">
       {visible.map((m,i)=><Section key={[m.id,level,free,searching].join("-")} module={m} expanded={searching||i===0}/>)}
-      {!visible.length&&<div className="muted">Уроков с такими условиями нет. <button type="button" className="plain gold" onClick={()=>{setLevel(-1);setQ("");setFree(false)}}>Сбросить фильтры</button></div>}
+      {!visible.length&&<div className="muted">Уроков с такими условиями нет. <button type="button" className="plain highlight" onClick={()=>{setLevel(-1);setQ("");setFree(false)}}>Сбросить фильтры</button></div>}
     </div>
   </>;
 }

@@ -25,7 +25,7 @@ export function Replay({fen,line,branches=[],startAt=0}:{fen:string;line:string;
   return <div>
     {branches.length>0&&<label className="field small">Линия<select aria-label="Линия" value={branch} onChange={e=>{setBranch(+e.target.value);jump(startAt);}}>
       <option value="0">Основная</option>{branches.map((_,i)=><option key={i} value={i+1}>Вариант {i+1}</option>)}</select></label>}
-    {startAt>0&&<button type="button" className="plain gold" onClick={()=>jump(startAt)}>К позиции выбора · {side(frames[startAt].fen).toLowerCase()} ходят</button>}
+    {startAt>0&&<button type="button" className="plain highlight" onClick={()=>jump(startAt)}>К позиции выбора · {side(frames[startAt].fen).toLowerCase()} ходят</button>}
     <Board quality={grades.at(at)} guide={variation?undefined:frame} fen={variation||frame.fen} flipped={flipped} marked={variation?undefined:frame.move} onMove={move=>{
       try{const b=fromFen(variation||frame.fen);playUci(b,move);setVariation(b.fen());return true;}catch{return false;}
     }}/>
@@ -41,7 +41,7 @@ export function Replay({fen,line,branches=[],startAt=0}:{fen:string;line:string;
     {!variation&&<div className="asc-note"><strong>{frame.title}</strong><p>{frame.text}</p>
       {at>0&&<LineCheck key={at} fen={frames[at-1].fen} move={frame.move} flip={flipped} label="В линии"/>}
     </div>}
-    {variation&&<button className="plain gold" onClick={()=>setVariation(undefined)}>Вернуться к примеру</button>}
+    {variation&&<button className="plain highlight" onClick={()=>setVariation(undefined)}>Вернуться к примеру</button>}
   </div>;
 }
 type Q=Omit<GradeQuestion,"answer"|"explanation">;
@@ -78,7 +78,7 @@ function Exam({id,questions,next}:{id:string;questions:Q[];next:string|null}) {
       <summary>{r.correct?"Верно":"Проверь ещё раз"} · {questions[i].prompt}</summary>
       {questions[i].fen?<Compare fen={questions[i].fen!} left={[answers[r.id]]} right={[r.answer]} bad={!r.correct} labels={["Твой ход","Пример"]}/>:<p>Твой ответ · {answers[r.id]}</p>}
       {questions[i].fen&&answers[r.id]&&<LineCheck fen={questions[i].fen!} move={answers[r.id]}/>}
-      <p>{r.explanation}</p><p className="gold">Ответ · {r.answer}</p>
+      <p>{r.explanation}</p><p className="highlight">Ответ · {r.answer}</p>
     </details>)}
     <div className="row">
       <button className="button secondary" onClick={()=>{setResult(undefined);setAnswers({});setIndex(0);}}>Повторить тест</button>
@@ -95,7 +95,7 @@ function Exam({id,questions,next}:{id:string;questions:Q[];next:string|null}) {
     <div className="progressline"><span style={{width:(answered/questions.length*100)+"%"}}/></div>
     <h3>{q.prompt}</h3>
     {position?<div className="exam-board"><span className="muted">{answer?"Выбран ход "+notation:side(position)+" ходят"}</span><Board fen={position} marked={answer} onMove={answer?undefined:v=>{choose(v);return true;}}/>
-      {answer&&<button className="plain gold" onClick={()=>{const copy={...answers};delete copy[q.id];setAnswers(copy);}}>Выбрать другой ход</button>}
+      {answer&&<button className="plain highlight" onClick={()=>{const copy={...answers};delete copy[q.id];setAnswers(copy);}}>Выбрать другой ход</button>}
     </div>:<div key={q.id} className="stack exam-options">{q.options?.map(opt=><button type="button" aria-pressed={opt===answer} key={opt} className={"option"+(opt===answer?" active":"")} onClick={()=>choose(opt)}>{opt}</button>)}</div>}
     <div className="row exam-nav">
       <button className="button secondary small" disabled={index===0||pending} onClick={()=>setIndex(index-1)}>Назад</button>

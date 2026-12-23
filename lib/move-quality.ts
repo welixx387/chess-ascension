@@ -3,16 +3,16 @@ import {starts} from "./illustrations";
 import type {Reading} from "./review";
 
 export const qualities=[
- {code:"brilliant",title:"Блестящий ход",symbol:"!!",color:"#42dfd1",hint:"Первый выбор движка с предложением жертвы фигуры. Позиция остаётся примерно равной или лучше."},
- {code:"great",title:"Замечательный ход",symbol:"!",color:"#71bdff",hint:"Первый выбор движка. Вторая линия хуже минимум на 1,50 пешки и не даёт большого перевеса."},
- {code:"best",title:"Сильнейший ход",symbol:"★",color:"#bddf65",hint:"Первый ход Stockfish или немедленный мат."},
- {code:"excellent",title:"Отлично",symbol:"",color:"#9ed66c",hint:"Альтернатива с потерей не более 0,20 пешки."},
- {code:"good",title:"Хорошо",symbol:"✓",color:"#b0c9a5",hint:"Потеря больше 0,20 и меньше 0,65 пешки."},
- {code:"book",title:"Теоретический ход",symbol:"",color:"#dbbca0",hint:"Позиция и ход входят в подборку известных дебютных вариантов академии. Существенной потери нет."},
- {code:"inaccuracy",title:"Неточность",symbol:"?!",color:"#ffcf53",hint:"Потеря от 0,65 до 1,49 пешки."},
- {code:"mistake",title:"Ошибка",symbol:"?",color:"#ff994c",hint:"Потеря от 1,50 до 2,99 пешки."},
- {code:"blunder",title:"Зевок",symbol:"??",color:"#ff6467",hint:"Потеря от 3 пешек или допущенный форсированный мат."},
- {code:"missed",title:"Упущенная победа",symbol:"−",color:"#f6b934",hint:"Был мат или перевес от 3 пешек, осталось не больше 0,75 пешки или перевес перешёл к сопернику."}
+ {code:"brilliant",title:"Блестящий ход",symbol:"!!",color:"#ffffff",hint:"Первый выбор движка с предложением жертвы фигуры. Позиция остаётся примерно равной или лучше."},
+ {code:"great",title:"Замечательный ход",symbol:"!",color:"#fafafa",hint:"Первый выбор движка. Вторая линия хуже минимум на 1,50 пешки и не даёт большого перевеса."},
+ {code:"best",title:"Сильнейший ход",symbol:"★",color:"#f4f4f4",hint:"Первый ход Stockfish или немедленный мат."},
+ {code:"excellent",title:"Отлично",symbol:"",color:"#eaeaea",hint:"Альтернатива с потерей не более 0,20 пешки."},
+ {code:"good",title:"Хорошо",symbol:"✓",color:"#dddddd",hint:"Потеря больше 0,20 и меньше 0,65 пешки."},
+ {code:"book",title:"Теоретический ход",symbol:"",color:"#cecece",hint:"Позиция и ход входят в подборку известных дебютных вариантов академии. Существенной потери нет."},
+ {code:"inaccuracy",title:"Неточность",symbol:"?!",color:"#bfbfbf",hint:"Потеря от 0,65 до 1,49 пешки."},
+ {code:"mistake",title:"Ошибка",symbol:"?",color:"#b8b8b8",hint:"Потеря от 1,50 до 2,99 пешки."},
+ {code:"blunder",title:"Зевок",symbol:"??",color:"#ffffff",hint:"Потеря от 3 пешек или допущенный форсированный мат."},
+ {code:"missed",title:"Упущенная победа",symbol:"−",color:"#d4d4d4",hint:"Был мат или перевес от 3 пешек, осталось не больше 0,75 пешки или перевес перешёл к сопернику."}
 ] as const;
 export type Quality=typeof qualities[number]["code"];
 export const qualityByCode=Object.fromEntries(qualities.map(q=>[q.code,q])) as Record<Quality,typeof qualities[number]>;

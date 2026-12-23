@@ -58,7 +58,7 @@ export default function WalletCheckout({plan,price,terms,action,rk=false}:Props)
       </fieldset>
     </form>
     {error&&<p className="bad" role="alert">{error}</p>}
-    {error&&<a href="/profile#payments" className="plain gold">Мои платежи</a>}
+    {error&&<a href="/profile#payments" className="plain highlight">Мои платежи</a>}
     {order&&<form className="stack" action={action} method="post" onSubmit={()=>setBusy(true)}>
       {Object.entries(order.fields).map(([name,value])=><input type="hidden" name={name} value={value} key={name}/>)}
       <h2>{plan.toUpperCase()} · {order.sum} ₽</h2>

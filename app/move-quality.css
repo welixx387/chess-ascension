@@ -1,19 +1,22 @@
 .mq-icon{
  display:inline-flex;align-items:center;justify-content:center;flex:none;
  width:1.55em;height:1.55em;border-radius:50%;font:900 13px/1 var(--sans);
- color:#101215;letter-spacing:-.08em;box-shadow:inset 0 1px 1px #fff5;
+ color:#111;letter-spacing:-.08em;box-shadow:inset 0 1px 1px #fff5;
  font-variant-numeric:tabular-nums;vertical-align:middle
+}
+.mq-icon:is([data-quality=blunder],[data-quality=mistake],[data-quality=missed],[data-quality=inaccuracy]){
+ background-color:#111!important;color:white;border:1.5px solid currentColor;border-radius:28%
 }
 .mq-label{display:inline-flex;align-items:center;gap:8px;font-size:.92rem;font-weight:650;line-height:1.25;letter-spacing:-.012em}
 .mq-table{
  --mq-count:clamp(46px,6vw,64px);
- border:1px solid #ffffff20;background:linear-gradient(125deg,#ffffff06,#0002),#101112;
+ border:1px solid #ffffff20;background:linear-gradient(125deg,#ffffff06,#0002),#111;
  border-radius:17px;padding:15px 13px;min-width:0;font-variant-numeric:tabular-nums
 }
 .mq-head,.mq-cols{display:flex;align-items:center;justify-content:space-between;gap:6px}
 .mq-head{margin:0 3px 14px;flex-wrap:wrap}
 .mq-head h3{margin:0;font:650 1.1rem/1.26 var(--sans);letter-spacing:-.035em;color:#fafafa}
-.mq-head>span,.mq-cols{font-size:.77rem;color:#c5c6c8}
+.mq-head>span,.mq-cols{font-size:.77rem;color:#c6c6c6}
 .mq-cols span{width:var(--mq-count);text-align:center}
 .mq-cols{margin:0 0 5px}
 .mq-row{display:grid;grid-template-columns:var(--mq-count) minmax(0,1fr) var(--mq-count);align-items:center;gap:6px;min-height:36px;border-top:1px solid #ffffff0f}
@@ -28,7 +31,7 @@
 .mq-table details>div{margin-top:12px}
 .mq-table details>div p,.studio-pane .mq-table details>div p{margin:3px 0 0 28px}
 .mq-pin{position:absolute;z-index:7;pointer-events:none;transform:translate(-50%,-50%);display:flex}
-.mq-pin .mq-icon{font-size:clamp(11px,1.52vw,17px);box-shadow:0 0 0 1.6px #131718,0 2px 6px #0007}
+.mq-pin .mq-icon{font-size:clamp(11px,1.52vw,17px);box-shadow:0 0 0 1.6px #141414,0 2px 6px #0007}
 .mq-current{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .mq-current{justify-content:space-between;border-top:1px solid #ffffff17;padding:9px 2px 3px;font-size:.84rem}
 .mq-current>span:last-child{font-variant-numeric:tabular-nums;color:#ccc}

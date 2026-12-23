@@ -7,12 +7,12 @@ export function Symbols(){
  const uid="asc";
  return <svg width="0" height="0" className="asc-defs" aria-hidden="true"><defs>
     <pattern id={uid+"tiles"} width="2" height="2" patternUnits="userSpaceOnUse">
-      <rect width="2" height="2" fill="#dadad9"/><path d="M1 0h1v1H1zM0 1h1v1H0z" fill="#828282"/>
+      <rect width="2" height="2" fill="#dadada"/><path d="M1 0h1v1H1zM0 1h1v1H0z" fill="#828282"/>
     </pattern>
     {Object.entries(defaultPieces).map(([name,Piece])=><symbol id={uid+name} key={name} viewBox="0 0 45 45"><Piece/></symbol>)}
   </defs></svg>;
 }
-const moveColor="#08775f",attackColor="#c53630";
+const moveColor="#fff",attackColor="#111";
 function point(s:string,flip:boolean){
  const x=s.charCodeAt(0)-97,y=8-Number(s[1]);
  return [flip?7-x:x,flip?7-y:y];
@@ -22,23 +22,30 @@ export function Ray({a,b,flip,danger=false}:{a:string;b:string;flip:boolean;dang
  const distance=Math.hypot(u-x,v-y);
  const end=distance-.26;
  const width=Math.min(.29,distance*.24);
+ const stroke=danger?attackColor:moveColor,edge=danger?moveColor:attackColor;
+ const dash=danger?".115 .115":undefined;
+ const shaft="M"+(danger ? .24 : 0)+" 0 H"+(end-width+.05);
  return <g transform={"translate("+(x+.5)+" "+(y+.5)+") rotate("+Math.atan2(v-y,u-x)*180/Math.PI+")"}>
-   <path d={"M"+(danger ? .24 : 0)+" 0 H"+(end-width+.05)} fill="none" stroke={danger?attackColor:moveColor}
-     strokeDasharray={danger?".105 .075":undefined} strokeWidth={danger ? .085 : .11} strokeLinecap="round"/>
-   <path d={"M"+end+" 0 l-"+width+" -.18 v.36 Z"} fill={danger?attackColor:moveColor}/>
+   <path d={shaft} fill="none" stroke={edge} strokeDasharray={dash} strokeWidth={danger ? .145:.165} strokeLinecap="round"/>
+   <path d={shaft} fill="none" stroke={stroke} strokeDasharray={dash} strokeWidth={danger ? .09:.10} strokeLinecap="round"/>
+   <path d={"M"+end+" 0 l-"+width+" -.18 v.36 Z"} stroke={edge} strokeWidth=".055" strokeLinejoin="round" fill={stroke}/>
  </g>
 }
 export function Marks({f,flip}:{f:GuideFrame;flip:boolean}){
  if(!f.move)return null;
  const [x,y]=point(f.to,flip);
  return <>
-  <rect x={x+.04} y={y+.04} rx=".09" width=".92" height=".92" stroke={moveColor} fill="#28dfa633" strokeWidth=".065"/>
+  <rect x={x+.04} y={y+.04} rx=".09" width=".92" height=".92" stroke={attackColor} fill="none" strokeWidth=".125"/>
+  <rect x={x+.04} y={y+.04} rx=".09" width=".92" height=".92" stroke={moveColor} fill="#ffffff40" strokeWidth=".065"/>
   <Ray a={f.from} b={f.to} flip={flip}/>
   {f.pin&&<Ray a={f.pin.front} b={f.pin.behind} flip={flip} danger/>}
   {f.targets.map(t=><Ray key={t.square} a={f.to} b={t.square} flip={flip} danger/>)}
   {[...new Set([...f.targets.map(t=>t.square),...(f.checked?[f.checked]:[]),...(f.pin?[f.pin.behind]:[])])].map(s=>{
     const [u,v]=point(s,flip);
-    return <circle key={s} cx={u+.5} cy={v+.5} r=".44" stroke={attackColor} strokeWidth=".07" fill="#ff292016"/>;
+    return <g key={s} fill="none">
+      <circle cx={u+.5} cy={v+.5} r=".44" stroke={moveColor} strokeWidth=".12"/>
+      <circle cx={u+.5} cy={v+.5} r=".44" stroke={attackColor} strokeWidth=".075"/>
+    </g>;
   })}
  </>;
 }

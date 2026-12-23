@@ -29,7 +29,6 @@ export const metadata: Metadata = {
     description: "Курс с интерактивной доской, тактикой и анализом партий.",
     locale: "ru_RU",
     type: "website",
-    images: [{ url: "/hero-stage.jpg", alt: "Chess Ascension" }],
   },
 };
 

@@ -3,11 +3,16 @@ import {QualityIcon} from "./MoveQuality";
 import type {Quality} from "@/lib/move-quality";
 import {Ray,Marks} from "./Diagrams";
 import type {GuideFrame} from "@/lib/position-guide";
-import { Chessboard } from "react-chessboard";
+import { Chessboard, defaultArrowOptions } from "react-chessboard";
 import { useId, useMemo, useState, useSyncExternalStore } from "react";
 import { fromFen, side, NAMES } from "@/lib/chess";
 import type { Square } from "chess.js";
 
+const inkArrows = {
+  ...defaultArrowOptions,
+  colors:{default:"#101010",shift:"#ffffff",ctrl:"#444444",alt:"#eeeeee",meta:"#282828"},
+  opacity:.86, activeOpacity:.72,
+};
 const reducedMotion = "(prefers-reduced-motion: reduce)";
 function subscribeToMotion(update: () => void) {
   const media = window.matchMedia(reducedMotion);
@@ -51,7 +56,7 @@ export function Board({fen,onMove,flipped=false,marked,flat=false,onSquare,theme
       lightSquareStyle:{backgroundColor:"var(--board-light)"},darkSquareStyle:{backgroundColor:"var(--board-dark)"},
       lightSquareNotationStyle:{color:"var(--board-light-ink)",fontWeight:700},darkSquareNotationStyle:{color:"var(--board-dark-ink)",fontWeight:700},
       boardStyle:{borderRadius:"var(--board-inner-radius)",overflow:"hidden"},
-      allowDragging:Boolean(onMove),allowDrawingArrows:true,dragActivationDistance:6,
+      allowDragging:Boolean(onMove),allowDrawingArrows:true,arrowOptions:inkArrows,dragActivationDistance:6,
       canDragPiece:({square})=>Boolean(square&&legal.some(m=>m.from===square)),
       onSquareClick:({square})=>choose(square),
       onPieceDrop:({sourceSquare,targetSquare})=>Boolean(targetSquare&&run(sourceSquare,targetSquare)),

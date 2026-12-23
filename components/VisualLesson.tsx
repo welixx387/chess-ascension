@@ -120,12 +120,12 @@ export default function VisualLesson({lesson,id,active,exam}:Props){
     <div className="vl-line"><span className="vl-san">{variation?"Своя линия":notation(frames,at)}</span>
       <span className="vl-side" data-dark={turns==="Чёрные"}>{turns}</span>
     </div>
-    {variation?<><h2>Проверь свой вариант</h2><button className="plain gold" onClick={()=>jump(at)}>Вернуться к примеру</button></>:
+    {variation?<><h2>Проверь свой вариант</h2><button className="plain highlight" onClick={()=>jump(at)}>Вернуться к примеру</button></>:
     training?<><h2>{done?"Линия пройдена":autoReply?"Ответ соперника":turns+" ходят"}</h2>
       <p>{done?"Ты воспроизвёл продолжение из урока.":autoReply?"Соперник играет по выбранной линии.":wrong?"В разборе был другой ход. Попробуй ещё раз." :solo?"Вспомни ход из урока. Соперник ответит сам.":"Повтори продолжение за обе стороны без подсказок."}</p>
       {solo&&<div className="vl-solo-score">Свои ходы · {passed} / {required} · С первой попытки {firstTry}
         <progress value={passed} max={required} aria-label="Ходы по памяти"/></div>}
-      <button className="plain gold" onClick={()=>jump(at)}>{done?"К разбору":"Показать разбор"}</button></>:
+      <button className="plain highlight" onClick={()=>jump(at)}>{done?"К разбору":"Показать разбор"}</button></>:
     <><h2>{f.title}</h2><p>{f.text}</p>
       {show&&f.move&&<div className="vl-legend">
         <span><i/>{f.from} → {f.to}</span>
@@ -165,7 +165,7 @@ export default function VisualLesson({lesson,id,active,exam}:Props){
     </details>}
     <details><summary><TriangleAlert size={17}/>Типичная ошибка</summary><p>{lesson.mistake}</p></details>
     <details><summary><Target size={17}/>Самостоятельная практика</summary><p>{lesson.drill}</p></details>
-    {lesson.source&&(lesson.url?<a className="gold" href={lesson.url} target="_blank" rel="noreferrer">{lesson.source}</a>:<p>{lesson.source}</p>)}
+    {lesson.source&&(lesson.url?<a className="highlight" href={lesson.url} target="_blank" rel="noreferrer">{lesson.source}</a>:<p>{lesson.source}</p>)}
    </div>
   </div>
  </div>;
@@ -181,6 +181,6 @@ function Fork({main,other,index,fen,flip,choose}:{main:string;other:string;index
    return {fen:g.fen(),a:a.slice(i,i+6),b:b.slice(i,i+6)};
  },[main,other,fen]);
  if(!fork)return null;
- return <div><button className="plain gold" onClick={choose}>Перейти к развилке {index+1} →</button>
+ return <div><button className="plain highlight" onClick={choose}>Перейти к развилке {index+1} →</button>
  <Compare fen={fork.fen} left={fork.a} right={fork.b} labels={["Основная","Вариант "+(index+1)]} flip={flip}/></div>
 }

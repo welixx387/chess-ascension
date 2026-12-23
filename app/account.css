@@ -1,6 +1,6 @@
 .account-page {
   --account-border: #b9b9b92b;
-  --account-gold: #f4f4f4;
+  --account-highlight: #f4f4f4;
   --account-muted: #b9b9b9;
   --account-glass: linear-gradient(145deg, #ffffff09, transparent 70%), #191919;
   max-width: 1140px;
@@ -35,7 +35,7 @@
   border: 1px solid #f1f1f15c;
   border-radius: 13px;
   background: #c8c8c824;
-  color: var(--account-gold);
+  color: var(--account-highlight);
   font-size: clamp(1.05rem, 3vw, 1.48rem);
   font-weight: 730;
 }
@@ -64,10 +64,10 @@
   color: var(--account-muted);
   font-size: .77rem;
 }
-.account-plan strong { color: var(--account-gold); font-size: .84rem; }
+.account-plan strong { color: var(--account-highlight); font-size: .84rem; }
 a.account-plan:hover { border-color: #e7e7e788; }
 .account-actions .button { min-height: 40px; }
-.site-header .account-link[aria-current="page"] { color: var(--gold); border-color: #ededed66; }
+.site-header .account-link[aria-current="page"] { color: var(--highlight); border-color: #ededed66; }
 
 .account-overview {
   display: grid;
@@ -98,7 +98,7 @@ a.account-plan:hover { border-color: #e7e7e788; }
   border: 1px solid #e7e7e738;
   border-radius: 9px;
   background: #e8e8e814;
-  color: var(--account-gold);
+  color: var(--account-highlight);
 }
 .account-progress, .account-next { display: flex; flex-direction: column; gap: 16px; }
 .account-meters { display: grid; gap: 13px; margin-block: 3px; }
@@ -114,12 +114,12 @@ a.account-plan:hover { border-color: #e7e7e788; }
   overflow: hidden;
   border: 0;
   border-radius: 20px;
-  color: var(--account-gold);
+  color: var(--account-highlight);
   background: #373737;
 }
 .account-meter progress::-webkit-progress-bar { background: #373737; }
-.account-meter progress::-webkit-progress-value { background: var(--account-gold); border-radius: 20px; }
-.account-meter progress::-moz-progress-bar { background: var(--account-gold); border-radius: 20px; }
+.account-meter progress::-webkit-progress-value { background: var(--account-highlight); border-radius: 20px; }
+.account-meter progress::-moz-progress-bar { background: var(--account-highlight); border-radius: 20px; }
 .account-continue {
   display: flex;
   align-items: center;
@@ -136,9 +136,9 @@ a.account-plan:hover { border-color: #e7e7e788; }
 .account-continue .button {
   justify-content: center;
   min-height: 43px;
-  border-color: var(--account-gold);
+  border-color: var(--account-highlight);
   color: #151515;
-  background: var(--account-gold);
+  background: var(--account-highlight);
   box-shadow: none;
 }
 .account-continue .button:hover { color: #151515; background: #ffffff; }
@@ -190,7 +190,7 @@ a.account-plan:hover { border-color: #e7e7e788; }
 .account-metrics, .account-history-list { list-style: none; padding: 0; margin: 0; }
 .account-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .account-metrics li { display: grid; gap: 5px; padding: clamp(12px, 2vw, 18px); }
-.account-metrics li > svg { color: var(--account-gold); }
+.account-metrics li > svg { color: var(--account-highlight); }
 .account-metrics strong {
   font-size: clamp(1.28rem, 3vw, 1.95rem);
   line-height: 1.15;
@@ -211,12 +211,12 @@ a.account-plan:hover { border-color: #e7e7e788; }
 }
 .account-history-list li > div { min-width: 0; display: grid; gap: 3px; }
 .account-history-list a { font-weight: 630; font-size: .9rem; overflow-wrap: anywhere; }
-.account-history-list a:hover { color: var(--account-gold); text-decoration: underline; }
+.account-history-list a:hover { color: var(--account-highlight); text-decoration: underline; }
 .account-history-list time { color: var(--account-muted); font-size: .73rem; }
 .account-lesson-status { color: var(--account-muted); font-size: .76rem; }
 .account-lesson-status[data-complete="true"] { color: var(--good); }
-.account-score { color: var(--account-gold); text-align: right; font-variant-numeric: tabular-nums; font-size: .94rem; }
-.account-history summary { cursor: pointer; min-height: 38px; padding-block: 8px; color: var(--account-gold); font-size: .86rem; }
+.account-score { color: var(--account-highlight); text-align: right; font-variant-numeric: tabular-nums; font-size: .94rem; }
+.account-history summary { cursor: pointer; min-height: 38px; padding-block: 8px; color: var(--account-highlight); font-size: .86rem; }
 
 .account-entry .auth-box {
   max-width: 450px;
@@ -247,7 +247,7 @@ a.account-plan:hover { border-color: #e7e7e788; }
 .account-page { grid-template-columns: minmax(0,1fr); }
 .account-page :is(h2[id], .account-tactics, .account-history) { scroll-margin-top: 114px; }
 .account-identity > div { min-width: 0; }
-.account-xp { white-space: nowrap; color: var(--account-gold); }
+.account-xp { white-space: nowrap; color: var(--account-highlight); }
 .account-jumps, .account-jumps a, .account-repeat div { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
 .account-jumps { gap:4px 20px; margin-block:-8px; border-bottom:1px solid var(--account-border); padding-bottom:7px; }
 .account-jumps a { min-height:40px; font-size:.86rem; color:#ccc; font-weight:550; }
