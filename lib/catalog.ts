@@ -12,21 +12,31 @@ export const lessonId = (mod:number, nth:number) => String(mod).padStart(2,"0")+
 // file free based on a matching module number.
 const studies:Record<number,Lesson[]> = JSON.parse(fs.readFileSync(
   path.join(process.cwd(),"content","studies.json"),"utf8"));
-const isFree = (mod:number,nth:number) => (mod===1 && nth<=10) || Boolean(studies[mod]?.[nth-1]);
+const supplement = (name:string):Record<number,Lesson[]> => {
+  const file=path.join(process.cwd(),"content",name);
+  return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file,"utf8")) : {};
+};
+const openWorkshops = supplement("workshops.json");
+const proWorkshops = supplement("workshops-pro.json");
+const publicModule = (mod:number) => mod===1 || Object.hasOwn(studies,mod);
 const lessonsByModule = new Map<number,Lesson[]>();
 function readModule(mod:number):Lesson[] {
   if (!Number.isInteger(mod) || mod<1 || mod>names.length) return [];
-  if(studies[mod]) return studies[mod];
+
   const stored = lessonsByModule.get(mod);
   if(stored) return stored;
   const file=path.join(process.cwd(),"content",String(mod).padStart(2,"0")+".json");
-  const lessons=fs.existsSync(file) ? JSON.parse(fs.readFileSync(file,"utf8").replace(/^\uFEFF/,"")) as Lesson[] : [];
+  const base:Lesson[]=studies[mod] ?? (fs.existsSync(file)
+    ? JSON.parse(fs.readFileSync(file,"utf8").replace(/^\uFEFF/,"")) : []);
+  // No supplement without its originals, even in a local free-only build.
+  const extra=(publicModule(mod)?openWorkshops:proWorkshops)[mod] ?? [];
+  const lessons=base.length ? [...base,...extra] : [];
   lessonsByModule.set(mod,lessons);
   return lessons;
 }
 export function catalog():Module[] {
   return names.map((title,i)=>({id:i+1,title,level:levelOf(i+1),lessons:readModule(i+1).map((value,j)=>({
-    id:lessonId(i+1,j+1),title:value.title,free:isFree(i+1,j+1)
+    id:lessonId(i+1,j+1),title:value.title,free:publicModule(i+1)
   }))}));
 }
 export function getLesson(id:string) {
@@ -41,7 +51,7 @@ export function getLesson(id:string) {
     };
   }
   const lesson=readModule(mod)[nth-1];
-  return lesson ? {lesson,id,mod,nth,free:isFree(mod,nth), module:names[mod-1],next:readModule(mod)[nth]?lessonId(mod,nth+1):null} : null;
+  return lesson ? {lesson,id,mod,nth,free:publicModule(mod), module:names[mod-1],next:readModule(mod)[nth]?lessonId(mod,nth+1):null} : null;
 }
 let pool:Puzzle[]|undefined;
 export function getPuzzles() {
@@ -106,6 +116,14 @@ function buildExam(id:string):GradeQuestion[] {
         fen:other[split].fen,answer:move.move,explanation:move.san+" — "+lesson.theory[2]});
     }
     return quiz;
+  }
+  // Rehearse the continuation as well as the first move in a workshop.
+  const extra=(publicModule(item.mod)?openWorkshops:proWorkshops)[item.mod] ?? [];
+  if(extra.includes(lesson) && frames[ply+3]) {
+    const next=frames[ply+3];
+    quiz.push({id:"follow",prompt:"Продолжи основную линию после ответа "+frames[ply+2].san+".",
+      fen:frames[ply+2].fen,answer:next.move,explanation:lesson.theory[1],
+      criterion:next.san.endsWith("#")?"mate":undefined});
   }
   const rating=[850,1050,1280,1450,1670,1850,2000][levelOf(item.mod)];
   const nearby=nearest(lesson.theme,rating);

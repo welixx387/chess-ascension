@@ -25,6 +25,9 @@ for (const file of fs.readdirSync('content').filter(f=>/^\d\d\.json$/.test(f))) 
 }
 const studies=JSON.parse(fs.readFileSync("content/studies.json","utf8"));
 const names=JSON.parse(fs.readFileSync("lib/modules.json","utf8"));
+const workshops=JSON.parse(fs.readFileSync("content/workshops.json","utf8"));
+const proFile="content/workshops-pro.json";
+const pro=fs.existsSync(proFile)?JSON.parse(fs.readFileSync(proFile,"utf8")):{};
 let studyCount=0;
 for(const [i,name] of names.entries()){
   const id=i+1;
@@ -32,8 +35,15 @@ for(const [i,name] of names.entries()){
   const units=studies[id];
   assert(!(separate&&units),"Conflicting content for "+name);
   if(process.env.VERCEL_ENV==="production")assert(separate||units?.length,"Empty module: "+name);
-  if(!units)continue;
-  for(const l of units){
+  const isPublic=id===1||!!units;
+  assert(!(isPublic?pro:workshops)[id],"Wrong workshop access tier: "+name);
+  const extra=(isPublic?workshops:pro)[id]??[];
+  const originalCount=separate ? JSON.parse(fs.readFileSync("content/"+String(id).padStart(2,"0")+".json","utf8").replace(/^\uFEFF/,"")).length : units?.length??0;
+  if(originalCount)assert.equal(originalCount+extra.length,11,name);
+  for(const l of [...(units??[]),...extra]){
+    if(extra.includes(l)){
+      assert(l.theme&&l.quiz.length>=3&&l.branches[0].split(" ")[l.ply]!==l.line.split(" ")[l.ply],l.title);
+    }
     assert(l.goal&&l.need&&l.drill&&l.mistake&&l.note&&l.theory.length>=3&&!titles.has(l.title),l.title);
     titles.add(l.title);
     assert(l.quiz.length>=2&&l.quiz.every(q=>q.length===5&&q.every(Boolean)&&new Set(q.slice(1,4)).size===3),l.title);
@@ -44,7 +54,8 @@ for(const [i,name] of names.entries()){
       const b=l.fen==="start"?new Chess():new Chess(l.fen);
       try {
         for(const m of moves)b.move(m,{strict:true});
-        if(id===20&&line===l.line || id===29&&line!==l.line)assert(b.isStalemate());
+        if((l===units?.[0] && (id===20&&line===l.line || id===29&&line!==l.line)) ||
+           (id===18 && l===extra[4] && line!==l.line))assert(b.isStalemate(),l.title);
         if(line.endsWith("#"))assert(b.isCheckmate());
       } catch(e){errors.push(l.title+" "+line+" "+e.message);}
       lines++;

@@ -75,6 +75,25 @@ export function readPremiumModules(directory) {
   ]));
 }
 
+// Workshop numbers follow the original course. Keep both archives independent
+// so a content update never rewrites an existing paid module or its IDs.
+const workshopsFile = join(contentDirectory, "workshops-pro.json");
+const workshopsPack = join(contentDirectory, "workshops-pro.enc");
+function prepareWorkshops() {
+  const key = process.env.CHESS_WORKSHOPS_KEY;
+  if (!key && process.env.VERCEL_ENV !== "production") return;
+  if (!key) throw Error("Set CHESS_WORKSHOPS_KEY for the additional PRO lessons.");
+  const parts = unpackCourse(readFileSync(workshopsPack), key);
+  const rows = Object.fromEntries(Object.entries(parts).map(([name,value]) => [
+    Number(name.slice(0,2)), JSON.parse(value),
+  ]));
+  if (existsSync(workshopsFile) &&
+      JSON.stringify(JSON.parse(readFileSync(workshopsFile, "utf8"))) !== JSON.stringify(rows)) {
+    throw Error("Repack local PRO workshops before preparing this build.");
+  }
+  writeFileSync(workshopsFile, JSON.stringify(rows, null, 2));
+}
+
 function prepareCourse() {
   if (!existsSync(packageFile)) return;
   const key = process.env.CHESS_COURSE_KEY;
@@ -101,12 +120,21 @@ function prepareCourse() {
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const [command = "prepare", source = contentDirectory] = process.argv.slice(2);
-  if (command === "prepare") prepareCourse();
+  if (command === "prepare") {
+    prepareCourse();
+    prepareWorkshops();
+  } else if (command === "pack-workshops") {
+    const rows = JSON.parse(readFileSync(workshopsFile, "utf8"));
+    const modules = Object.fromEntries(Object.entries(rows).map(([n,units]) => [
+      n.padStart(2, "0") + ".json", JSON.stringify(units),
+    ]));
+    writeFileSync(workshopsPack, packCourse(modules, process.env.CHESS_WORKSHOPS_KEY));
+  }
   else if (command === "pack") {
     const modules = readPremiumModules(source);
     writeFileSync(packageFile, packCourse(modules, process.env.CHESS_COURSE_KEY));
     console.log("Premium course packaged: " + Object.keys(modules).length + " modules.");
   } else {
-    throw new Error("Use prepare or pack [content-directory].");
+    throw new Error("Use prepare, pack-workshops or pack [content-directory].");
   }
 }

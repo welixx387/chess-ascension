@@ -27,14 +27,23 @@ test("academy keeps premium lessons gated and grades every lesson",()=>{
  const all=modules.flatMap(m=>m.lessons);
  const premium=[2,6,11,16,21,26];
  for(const m of modules) {
-   if(!premium.includes(m.id)) assert(m.lessons.length>0,m.title);
+   if(!premium.includes(m.id)||m.lessons.length||process.env.VERCEL_ENV==="production"){
+     assert.equal(m.lessons.length,11,m.title);
+     for(const [index,l] of m.lessons.entries()){
+       assert.equal(getLesson(l.id)?.next,m.lessons[index+1]?.id??null);
+     }
+   }
    for(const l of m.lessons){
      assert.equal(l.free,!premium.includes(m.id),l.id);
      assert.equal(getLesson(l.id)?.free,l.free);
    }
  }
- assert.equal(all.filter(l=>l.free).length,42);
- assert.equal(getLesson("12-05"),null);
+ assert.equal(all.filter(l=>l.free).length,264);
+ assert.equal(getLesson("12-12"),null);
+ assert.equal(getLesson("12-05")?.free,true);
+ assert.equal(getLesson("18-01")?.next,"18-02");
+ assert.equal(getLesson("01-11")?.free,true);
+ assert.equal(getLesson("30-11")?.next,null);
  assert(getPuzzles().length>=10000);
  for(const l of all){
   const q=lessonExam(l.id);

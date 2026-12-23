@@ -23,7 +23,7 @@ export default async function Page() {
     <div className="page-title">
       <div className="kicker">АКАДЕМИЯ</div>
       <h1>Программа обучения</h1>
-      <p>{modules.filter(m=>m.lessons.length).length} модулей с теорией, разбором на доске и тестами. Выбери уровень или найди тему.</p>
+      <p>{modules.reduce((sum,m)=>sum+m.lessons.length,0)} уроков в {modules.filter(m=>m.lessons.length).length} главах. В каждой главе есть теория, разборы на доске и тесты. Выбери уровень или найди тему.</p>
       <a className="opening-jump" href="#openings">Курсы по дебютам <ArrowDown size={16} aria-hidden/></a>
     </div>
     <Suspense fallback={<Academy modules={modules}/>}>
