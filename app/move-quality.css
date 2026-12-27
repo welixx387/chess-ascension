@@ -52,6 +52,16 @@
 @media(max-width:420px){.mq-table{padding:12px 7px}.mq-pin .mq-icon{font-size:11px}}
 .mq-wrap .mq-current{margin-bottom:10px}
 .mq-label .mq-icon{flex-shrink:0}
+.mq-icon[data-quality=tricky]{
+ background-color:#7156dc!important;color:white;letter-spacing:-.04em
+}
+.asc-surface:has(>.mq-pin [data-quality=tricky]) .board-square[data-last-move]:not([data-selected])::before{
+ background:#8366ff75;box-shadow:inset 0 0 0 1px #6854ce66
+}
+@media(prefers-reduced-motion:no-preference){
+ .mq-pin .mq-icon[data-quality=tricky]{animation:tricky-pop .32s ease-out}
+ @keyframes tricky-pop{from{transform:scale(.6)}65%{transform:scale(1.13)}to{transform:scale(1)}}
+}
 .mq-wrap:has(>button:only-child){margin:0}
 .mq-wrap>button.asc-check{margin:8px 0}
 .critical-list .mq-label{font-size:.77rem}

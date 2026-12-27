@@ -5,6 +5,7 @@ import type {Reading} from "./review";
 export const qualities=[
  {code:"brilliant",title:"Блестящий ход",symbol:"!!",color:"#ffffff",hint:"Первый выбор движка с предложением жертвы фигуры. Позиция остаётся примерно равной или лучше."},
  {code:"great",title:"Замечательный ход",symbol:"!",color:"#fafafa",hint:"Первый выбор движка. Вторая линия хуже минимум на 1,50 пешки и не даёт большого перевеса."},
+ {code:"tricky",title:"Хитрый ход",symbol:"!?",color:"#c1b6ff",hint:"Сопернику трудно найти ответ. Либо второй вариант хуже лучшего хотя бы на пешку, либо ты подставляешь фигуру или пешку и одновременно открываешь атаку."},
  {code:"best",title:"Сильнейший ход",symbol:"★",color:"#f4f4f4",hint:"Первый ход Stockfish или немедленный мат."},
  {code:"excellent",title:"Отлично",symbol:"",color:"#eaeaea",hint:"Альтернатива с потерей не более 0,20 пешки."},
  {code:"good",title:"Хорошо",symbol:"✓",color:"#dddddd",hint:"Потеря больше 0,20 и меньше 0,65 пешки."},
@@ -63,6 +64,28 @@ function sacrifice(fen:string,move:string,response?:string){
  return false;
 }
 
+function isTricky(fen:string,move:string,before:Reading,after:Reading,sign:number){
+ const reply=after.pv[0];
+ if(!reply||!before.pv[0]||before.depth<8||after.depth<8||after.second===undefined)return false;
+ if(before.mate!==undefined||after.mate!==undefined||Math.abs(after.value)>=3)return false;
+ // White-relative evaluations: the worse reply benefits the original mover.
+ const gap=Math.round((after.second-after.value)*sign*100);
+ if(gap<0)return false;
+ const board=fromFen(fen);
+ const played=playUci(board,move);
+ const takesBack=reply.slice(2,4)===played.to;
+ if(gap>=100&&!(played.captured&&takesBack))return true;
+
+ // A tempting capture can be a trap even when several other replies hold.
+ if(played.captured||takesBack||!board.moves({verbose:true}).some(m=>m.captured&&m.to===played.to))return false;
+ const previous=fromFen(fen);
+ return board.board().flat().some(target=>{
+  if(!target||target.color===played.color)return false;
+  const attackers=board.attackers(target.square,played.color);
+  return attackers.some(sq=>sq!==played.to&&!previous.attackers(target.square,played.color).includes(sq));
+ });
+}
+
 export function classify(fen:string,move:string,before:Reading,after:Reading){
  const sign=fen.split(" ")[1]==="w"?1:-1;
  const start=before.value*sign,end=after.value*sign;
@@ -72,8 +95,9 @@ export function classify(fen:string,move:string,before:Reading,after:Reading){
  if(mate)return verdict("best");
  if(!best&&start>=3&&end<=.75)return verdict("missed");
  if(!best&&after.mate!==undefined&&end<0&&before.mate===undefined)return verdict("blunder");
- if(loss>=.65)return verdict(lossGrade(loss));
- if(isBookMove(fen,move))return verdict("book");
+ if(loss>=1.5)return verdict(lossGrade(loss));
+ if(loss<.65&&isBookMove(fen,move))return verdict("book");
+ if(!best&&loss>.20&&isTricky(fen,move,before,after,sign))return verdict("tricky");
  if(!best)return verdict(lossGrade(loss));
  const second=before.second;
  if(before.depth>=8&&after.depth>=8&&second!==undefined&&start>=-.35&&end>=-.35){

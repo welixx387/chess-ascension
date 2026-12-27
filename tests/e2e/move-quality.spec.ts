@@ -7,7 +7,10 @@ test("review counts real moves by side and the board follows each selection",asy
  await page.getByRole("button",{name:"Разобрать партию",exact:true}).click();
  await expect(page.getByText("Разбор готов.")).toBeVisible({timeout:26000});
  const rows=page.locator(".mq-row");
- await expect(rows).toHaveCount(10);
+ await expect(rows).toHaveCount(11);
+ const tricky=page.locator('.mq-row[data-category=tricky]');
+ await expect(tricky.getByRole("img",{name:"Хитрый ход"})).toHaveText("!?");
+ await expect(page.locator('.mq-row[data-category=inaccuracy] .mq-icon')).toHaveText("?!");
  const totals=await rows.evaluateAll(nodes=>[0,1].map(i=>nodes.reduce((sum,node)=>sum+Number(node.querySelectorAll("button")[i].textContent),0)));
  expect(totals).toEqual([8,7]);
  await expect(page.locator(".review-moves .mq-icon")).toHaveCount(15);
